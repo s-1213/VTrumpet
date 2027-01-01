@@ -343,8 +343,14 @@ footer a{color:#8fe0d4}
         <input type="number" id="ccMod" min="0" max="127" value="1"></div>
       <div class="set-item"><label for="ccPorta">MIDI CC: ポルタメント（CC65）</label>
         <input type="number" id="ccPorta" min="0" max="127" value="65"></div>
-      <div class="set-item"><label for="slVib">ビブラート量 <span class="val" id="oVib">8¢</span></label>
-        <input type="range" id="slVib" min="0" max="60" value="8"></div>
+      <div class="set-item"><label for="slVib">ビブラート量（唇張力の揺れ） <span class="val" id="oVib">0¢</span></label>
+        <input type="range" id="slVib" min="0" max="60" value="0"></div>
+      <div class="set-item"><label for="slTonguePos">舌の接触位置（舌〜唇間の容積） <span class="val" id="oTonguePos">2 cm³</span></label>
+        <input type="range" id="slTonguePos" min="0.5" max="6" step="0.5" value="2"></div>
+      <div class="set-item"><label for="slTongueSeal">舌の遮断の強さ（漏れ） <span class="val" id="oTongueSeal">しっかり</span></label>
+        <input type="range" id="slTongueSeal" min="0" max="100" value="4"></div>
+      <div class="set-item"><label for="slTongueRel">舌の解放速度 <span class="val" id="oTongueRel">4 ms</span></label>
+        <input type="range" id="slTongueRel" min="1" max="30" value="4"></div>
       <div class="set-item"><label for="slVol">音量 <span class="val" id="oVol">80%</span></label>
         <input type="range" id="slVol" min="0" max="150" value="80"></div>
     </div>
@@ -377,33 +383,37 @@ footer a{color:#8fe0d4}
     <h2 style="margin-top:14px">入力インピーダンス <span class="sub" id="zSub"></span></h2>
     <svg id="zSvg" viewBox="0 0 720 200" style="width:100%;display:block" role="img" aria-label="管の入力インピーダンス曲線"></svg>
     <p class="note" id="zNote"></p>
-    <p class="note">物理モデル: マウスピース（カップ容積＝シャント容量、スロート、バックボア）→リードパイプ→
-    バルブ管（押下バルブの追加管長とスライド伸長）→ベルフレア（36分割）→放射インピーダンス、を伝送線路の
-    縦続行列で計算し、Kirchhoffの粘性・熱伝導境界層損失と壁振動損失（推定項）、気温による音速 c=331.3√(1+T/273.15) を含む。
-    ピーク周波数が倍音列と¢偏差を決める。発音はウェーブガイド管（往復遅延＝ピークから決まる基音周期×開口端補正係数、
-    ベル反射＝符号反転＋2次ローパスによる周波数依存反射）と1質量唇リード（m·x″+r·x′+k·x=S(p<sub>口</sub>−p<sub>mp</sub>)−Bernoulli吸着、
-    唇衝突時の接触剛性、流量はBernoulli抵抗＋開口チャネルの空気イナータンス）の結合で、ピッチは与えずに発振で決まる。
-    さらにインピーダンスピーク群を並列RLCタンク列（ピーク周波数・Q・高さ）として流量で駆動し、ピークに乗る倍音が強く鳴る
-    レジーム協力を加えた（共鳴圧の一部は唇の下流圧へ帰還し、発振をピークへ引き込む）。
-    唇開口面積は S∝h<sup>q</sup> の面積-高さ関係（Bromage, Campbell &amp; Gilbert 2010）として実装したが、
-    q&gt;1では全条件の音程安定性が悪化したため校正値は q=1（比例）に置いている。音程は、唇共振比・肺圧・遅延係数を音域ごとに校正した唇パラメータで
-    実発振が表示ピークに合うよう合わせ込んでいる（ピッチ自体は与えず発振で決まる。校正値は推定）。
-    非線形伝搬は衝撃波形成距離 x<sub>s</sub>=ρc³/(1.2ωp) から急峻化パラメータ σ=L/x<sub>s</sub> を求め、
-    強奏ほど波形前縁が立って高次倍音が増える（ブラッシネス。基音成分を差し引いた高域成分のみ加算）。
-    放射は遠方音圧 p=ρ/(4πr)·dQ/dt の微分特性と
-    円形ピストン指向特性 D(θ,f)=2J<sub>1</sub>(ka sinθ)/(ka sinθ) でマイク角度・距離に接続。声道は舌位置で変わる
-    フォルマント共鳴として唇上流に結合し、息ノイズはアパーチャ噴流の乱流として管へ注入し共鳴で整形する。
-    部屋は鏡像法の初期反射＋指数減衰尾の生成IR（残響時間はSabine式 RT60=0.161V/A）。
-    Bernoulli吸着は噴流速度をTorricelli速度で制限する（制限しないと小開口時に吸着力が発散して発振が
-    カオス的になり、非調和成分が増えて電子音的になる）。奏者の微小変動として唇張力±数¢・肺圧±1%程度の
-    ゆっくりした揺らぎを加え、ビブラート（約5.2Hz）は発音から少し遅れて育つ形にした。
-    デモ演奏はフレーズの強弱・長い音のビブラート・タンギング（舌で流量を一瞬止める）とスラーを区別している。
-    唇質量・有効受圧面積・壁損失係数は推定パラメータ。開放第3倍音がA=442のF4に合うよう有効管長を一括校正している
-    （チューニングスライド位置に相当）。定式化の出典: Fletcher &amp; Rossing『The Physics of Musical Instruments』、
-    Campbell, Gilbert &amp; Myers『The Science of Brass Instruments』、Berjamin他 Acta Acustica 2015（1質量唇モデルと非線形伝搬）、
-    Rodet ICMC 1995（唇パラメータ）、Myers他 JASA 2012・Pyle Vienna Talk 2010（ブラッシネス）、
-    Bilbao &amp; Chick JASA 2013（実測ピーク照合）。楽器・マウスピースの公称仕様は各メーカー公表値（下表）、
-    素材による壁損失・放射の差は推定で、劇的な差は付けていない。</p>
+    <p class="note">物理モデル（原理ベース・音色付けの後段加工なし）:
+    管はマウスピース（カップ容積＝シャント容量、スロート、バックボア）→リードパイプ→
+    バルブ管（押下バルブの追加管長とスライド伸長）→ベルフレア（36分割）→放射インピーダンスを
+    伝送線路の縦続行列で計算し、Kirchhoffの粘性・熱伝導境界層損失と壁振動損失（推定項）、
+    気温による音速 c=331.3√(1+T/273.15) を含む。得られた入力インピーダンス Z(f) は
+    ピーク群を極とする並列RLCモード列 Z(f)=Σα<sub>k</sub>R<sub>k</sub>/(1+jQ<sub>k</sub>(f/f<sub>k</sub>−f<sub>k</sub>/f))
+    で表し、残差係数 α<sub>k</sub> は複素Z(f)への重み付き最小二乗で決める（モーダル・インピーダンス合成）。
+    時間領域では各モードが唇からの流量で駆動され、マウスピース圧はモード圧の和として唇へ帰還する。
+    唇は横方向1自由度モデル ÿ+(ω<sub>l</sub>/Q<sub>l</sub>)ẏ+ω<sub>l</sub>²(y−y<sub>0</sub>)=(p<sub>前</sub>−p<sub>mp</sub>−p<sub>bern</sub>)/µ<sub>l</sub>
+    （y=開口高さ、y<sub>0</sub>=静止開口0.03〜0.18mm（倍音・強弱ごとの奏者プリセット）、µ<sub>l</sub>=単位面積質量2kg/m²、Q<sub>l</sub>=6）。管への駆動流量には唇の開閉による変位流量（有効面積係数−0.4の推定項）を含む。
+    唇共振 ω<sub>l</sub> は奏者が張力で決めるパラメータで音高へ自動追従しない。初期値は選択倍音に適した目安を提示し、
+    「唇の張り」を動かせば実物同様に外れる・落ちる・鳴らなくなる。接触時（y&lt;0）は接触剛性が増す。
+    流れは開口チャネルの空気イナータンス L<sub>a</sub>=ρ·l<sub>ch</sub>/(b·y) とBernoulli抵抗の直列で、
+    狭窄部の静圧低下（Bernoulli吸着）は噴流速度をTorricelli速度で制限して評価する。
+    舌は口腔圧と唇直前圧の間のオリフィスで、接触位置（舌〜唇間容積）・遮断の強さ（漏れ面積）・
+    解放速度を設定で調整できる。遮断中は口腔圧が肺圧まで予圧され、解放で発振が始まる。
+    跳躍で舌と唇のタイミングがずれれば別倍音へ落ちるミスも起こり得る。
+    口腔は肺圧源＋抵抗＋コンプライアンス。放射は伝送線路を順伝搬したベル体積速度から
+    遠方音圧 p=jωρU<sub>bell</sub>e<sup>−jkr</sup>/(4πr) と円形ピストン指向特性
+    D(θ,f)=2J<sub>1</sub>(ka·sinθ)/(ka·sinθ) でマイク位置へ接続する。部屋は鏡像法の初期反射＋
+    指数減衰尾の生成IR（残響時間はSabine式 RT60=0.161V/A）。
+    数値積分は半陰的Euler・4倍オーバーサンプリング。安全用ソフトクリップは0.9超のみで通常は働かない。
+    ビブラートは唇張力の周期変調として奏者パラメータ（初期値0）でのみ入る。
+    開放第3倍音ピークがA=442のF4に合うよう有効管長を一括校正している（チューニングスライド位置に相当）。
+    唇パラメータ（µ<sub>l</sub>・y<sub>0</sub>・Q<sub>l</sub>・共振比/肺圧/静止開口の奏者プリセット・変位流量係数）・壁損失・舌パラメータは推定。リードパイプ入口径・ベルフレア指数等の形状パラメータは、開放ピーク列が実測（Bilbao &amp; Chick 2013）に近づく範囲で校正した推定値。第2倍音はこの1自由度モデルではregimeが高次モードに引かれて約+150〜200¢上ずる既知の限界がある（実物では唇の縦方向運動を含む2自由度性が効く領域）。
+    定式化の出典: Adachi &amp; Sato JASA 1995/1996（唇モデル）、Velut 2016・Fréour他 JASA 2020
+    （横方向モデルとモーダル・インピーダンス）、Ablitzer 2021（モーダル当てはめ）、
+    Fletcher &amp; Rossing『The Physics of Musical Instruments』、
+    Campbell, Gilbert &amp; Myers『The Science of Brass Instruments』、
+    Bilbao &amp; Chick JASA 2013（実測ピーク照合）。
+    楽器・マウスピースの公称仕様は各メーカー公表値（下表）。</p>
   </div>
 </section>
 
@@ -434,34 +444,35 @@ footer a{color:#8fe0d4}
 var state = {
   valves:[false,false,false], harmonic:3, dyn:0.55, lip:0.5, oral:0.5,
   tonguing:true, blowing:false, bendCents:0, portamento:false, octaveShift:0,
-  vibCents:8, demo:false, demoDyn:null, demoVib:null, demoTongue:false
+  vibCents:0, demo:false, demoDyn:null, demoVib:null, demoTongue:false
 };
 var settings = {
   inst:"bach180", mp:"standard", mute:"none", bore:11.66, boreOverride:false,
   refA:442, mic:"front", tempC:20, room:"practice",
-  slideMode:"auto", slide1:0, slide3:0, latency:"balanced", volume:0.8
+  slideMode:"auto", slide1:0, slide3:0, latency:"balanced", volume:0.8,
+  tonguePos:2, tongueSeal:0.02, tongueRelease:4
 };
 /* 楽器プリセット: 公称仕様はメーカー公表値。wallLoss/refl/bellFcは
    素材・仕上げ・重量による壁振動損失と放射の推定パラメータ。
    ピストン素材は操作感・耐久性が主で音響モデルには入れていない。 */
 var INSTRUMENTS = {
   bach180:{ name:"Bach Stradivarius 180ML", bore:11.66, wallLoss:0.0030,
-    geom:{bellR:0.061,bellP:5.2,leadR:0.0040}, refl:0.90, bellFc:1200,
+    geom:{bellR:0.061,bellP:5.7,leadR:0.0032}, refl:0.90, bellFc:1200,
     desc:"MLボア.459\u2033(11.66mm)・37ベル(イエローブラス1枚手作り・約122mm)・25リードパイプ・モネルピストン・クリアラッカー（Bach公式仕様）。ニュートラル基準。" },
   bach180s:{ name:"Bach 180ML 銀メッキ", bore:11.66, wallLoss:0.0027,
-    geom:{bellR:0.061,bellP:5.2,leadR:0.0040}, refl:0.905, bellFc:1280,
+    geom:{bellR:0.061,bellP:5.7,leadR:0.0032}, refl:0.905, bellFc:1280,
     desc:"180S37。銀メッキは壁表面の減衰が僅かに小さいとして壁損失を推定で少し下げ、高域放射を少し上げた。" },
   bachGold:{ name:"Bach 180ML ゴールドブラスベル", bore:11.66, wallLoss:0.0034,
-    geom:{bellR:0.061,bellP:5.2,leadR:0.0040}, refl:0.895, bellFc:1120,
+    geom:{bellR:0.061,bellP:5.7,leadR:0.0032}, refl:0.895, bellFc:1120,
     desc:"銅含有率の高いゴールドブラスベル。壁損失を推定で少し上げ、高域放射を少し下げた（暗め方向）。" },
   yamaha8335:{ name:"Yamaha YTR-8335 Xeno", bore:11.65, wallLoss:0.0028,
-    geom:{bellR:0.0615,bellP:5.0,leadR:0.0041}, refl:0.902, bellFc:1240,
+    geom:{bellR:0.0615,bellP:5.5,leadR:0.0033}, refl:0.902, bellFc:1240,
     desc:"MLボア11.65mm・ベル123mm イエローブラス1枚・重量級・モネルピストン（Yamaha公表仕様）。" },
   schilkeB1:{ name:"Schilke B1", bore:11.68, wallLoss:0.0036,
-    geom:{bellR:0.0635,bellP:4.6,leadR:0.0042}, refl:0.892, bellFc:1350,
+    geom:{bellR:0.0635,bellP:5.1,leadR:0.0034}, refl:0.892, bellFc:1350,
     desc:"MLボア.460\u2033(11.68mm)・#1ベル127mm大スロート・リバースリードパイプ・軽量（Schilke公表仕様）。大ベルで放射を広くした。" },
   conn38b:{ name:"Conn 38B Connstellation", bore:11.13, wallLoss:0.0024,
-    geom:{bellR:0.065,bellP:4.8,leadR:0.0038}, refl:0.91, bellFc:1150,
+    geom:{bellR:0.065,bellP:5.3,leadR:0.0030}, refl:0.91, bellFc:1150,
     desc:"#1ボア.438\u2033(11.13mm)スモールボア・5-1/8\u2033(約130mm)Electro-Dベル・ニッケルメッキ（Conn公表/資料値）。細ボア+大ベルの組み合わせ。" }
 };
 var MP_PRESETS = {
@@ -1065,7 +1076,7 @@ function createPHYS(){
   /* 形状 cfg={valves,slideMm:[s1,s3],boreMm,mp:{rim,cup,throat,backbore},
      mute,tempC,wallLoss,geom:{leadL,leadR,midAdd,tail,bellL,bellP,bellR,cupF}} */
   var VALVE_ADD=[0.181,0.088,0.280];
-  var GEOM={leadL:0.36,leadR:0.0040,midAdd:0.07,tail:0.02,bellL:0.60,bellP:5.2,bellR:0.061,cupF:0.25};
+  var GEOM={leadL:0.30,leadR:0.0032,midAdd:0.09,tail:0.02,bellL:0.59,bellP:5.7,bellR:0.061,cupF:0.35};
   function geomOf(cfg){ var g={},k; for(k in GEOM)g[k]=GEOM[k];
     if(cfg.geom)for(k in cfg.geom)g[k]=cfg.geom[k]; return g; }
   function segments(cfg){
@@ -1145,394 +1156,293 @@ function createPHYS(){
     return out;
   }
 
-  /* ===== ウェーブガイド管 + 1質量唇リード =====
-     管: 往復遅延D=1/f1 (f1=インピーダンスピーク/倍音次数から決まる
-     フィクティシャス基音) × 開口端補正・唇位相分の校正係数dfac。
-     ベル反射は符号反転+1次ローパス(放射・壁損失)。唇は質量-ばね-
-     減衰系、流量はBernoulli抵抗+開口チャネル空気イナータンス。 */
+  /* ===== モーダル・インピーダンス合成 =====
+     伝送線路モデルで計算した入力インピーダンス Z(f) を、ピーク群を
+     極とする並列RLCモード列 Z(f)=Σ αk·Rk/(1+jQk(f/fk−fk/f)) で表す。
+     残差係数 αk は複素Z(f)への重み付き最小二乗（αk≥0）で決める。
+     これは管そのものの表現であり、音色付けの加算ではない
+     （Ablitzer 2021 / Fréour et al. JASA 2020 のモーダル表現と同型）。
+     時間領域では各モードが流量Uで駆動され、マウスピース圧は
+     p_mp=Σ p_k として唇へそのまま帰還する。 */
+  function fitModes(cfg,cal,fMax){
+    cal=cal||1; fMax=fMax||3200;
+    var modes=findPeaks(cfg,fMax/cal).filter(function(p){return p.f*cal>40;})
+      .map(function(p){return {f:p.f*cal,q:p.q,z:p.z};});
+    var M=modes.length,i,j,k;
+    var G=[],h=new Float64Array(M);
+    for(i=0;i<M;i++)G.push(new Float64Array(M));
+    var NF=110;
+    for(i=0;i<=NF;i++){
+      var f=55*Math.pow(fMax/55,i/NF);
+      var z=impedance(f/cal,cfg);
+      var wgt=1/Math.max(3e6,cabs(z));
+      var re=new Float64Array(M),im=new Float64Array(M);
+      for(k=0;k<M;k++){var m=modes[k],w=2*Math.PI*f,wm=2*Math.PI*m.f;
+        var Q=Math.min(50,m.q),d=Q*(w/wm-wm/w),den=1+d*d;
+        re[k]=m.z/den*wgt; im[k]=-m.z*d/den*wgt;}
+      var br=z[0]*wgt,bi=z[1]*wgt;
+      for(j=0;j<M;j++){h[j]+=re[j]*br+im[j]*bi;
+        for(k=0;k<M;k++)G[j][k]+=re[j]*re[k]+im[j]*im[k];}
+    }
+    var active=modes.map(function(_,idx){return idx;});
+    var alpha=new Array(M).fill(0);
+    for(var iter=0;iter<12&&active.length;iter++){
+      var n=active.length,A=[];
+      for(i=0;i<n;i++){var row=active.map(function(jj){return G[active[i]][jj];});
+        row.push(h[active[i]]); row[i]+=1e-9; A.push(row);}
+      for(var col=0;col<n;col++){
+        var piv=col;
+        for(i=col+1;i<n;i++)if(Math.abs(A[i][col])>Math.abs(A[piv][col]))piv=i;
+        var tmp=A[col];A[col]=A[piv];A[piv]=tmp;
+        var dd=A[col][col]||1e-12;
+        for(i=0;i<n;i++){if(i===col)continue;var fac=A[i][col]/dd;
+          for(j=col;j<=n;j++)A[i][j]-=fac*A[col][j];}
+      }
+      alpha=new Array(M).fill(0);
+      active.forEach(function(idx,ii){alpha[idx]=A[ii][n]/(A[ii][ii]||1e-12);});
+      var next=active.filter(function(idx){return alpha[idx]>=0.005;});
+      if(next.length===active.length)break;
+      active=next;
+    }
+    return modes.map(function(m,kk){
+      return {f:m.f,q:m.q,z:m.z*Math.max(0,alpha[kk]),alpha:alpha[kk]};
+    }).filter(function(m){return m.z>1e5;});
+  }
+  /* ベル放射への伝達関数 H(f)=p_rad/U_in。
+     伝送線路の各区間をABCD行列で順伝搬し、ベル体積速度から
+     遠方音圧 p=jωρU_bell·e^(−jkr)/(4πr) と円形ピストン指向特性
+     D(θ,f)=2J1(ka·sinθ)/(ka·sinθ) でマイク位置へ接続する。 */
+  function besselJ1(x){
+    if(Math.abs(x)<1e-6)return x/2;
+    var s=0,term=x/2;
+    for(var k=0;k<24;k++){s+=term;
+      term*=-x*x/(4*(k+1)*(k+2));}
+    return s;
+  }
+  function radiationTransfer(f,cfg,micAngleDeg,micDist,cal){
+    cal=cal||1;
+    var c=soundSpeed(cfg.tempC==null?20:cfg.tempC),w=2*Math.PI*f/cal;
+    var segs=cfg._segs||(cfg._segs=segments(cfg));
+    var Zin=impedance(f/cal,cfg);
+    var p=Zin.slice(),U=[1,0]; /* U_in=1 として p=Zin */
+    var C=cupVolume(cfg)/(RHO*c*c);
+    U=[1+w*C*p[1],-w*C*p[0]]; /* カップ容積シャントを引いた管内流量 */
+    var wall=cfg.wallLoss==null?0.003:cfg.wallLoss;
+    for(var i=0;i<segs.length;i++){
+      var s=segs[i],Z0=RHO*c/(Math.PI*s.r*s.r);
+      var alpha=(1/(s.r*c))*Math.sqrt(NU*w/2)*(1+(GAMMA-1)/Math.sqrt(PR))
+                +wall/(s.r*Math.sqrt(Math.max(20,f/cal)));
+      var kL=[(w/c+alpha)*s.len,-alpha*s.len];
+      var cosk=[Math.cos(kL[0])*Math.cosh(kL[1]),-Math.sin(kL[0])*Math.sinh(kL[1])];
+      var sink=[Math.sin(kL[0])*Math.cosh(kL[1]),Math.cos(kL[0])*Math.sinh(kL[1])];
+      /* [p_in;U_in]=M[p_out;U_out], M=[[cos, jZ0 sin],[j sin/Z0, cos]]
+         逆行列（det=1）で順伝搬する */
+      var pOut=cadd(cmul(cosk,p),cmul([0,-Z0],cmul(sink,U)));
+      var uOut=cadd(cmul([0,-1/Z0],cmul(sink,p)),cmul(cosk,U));
+      p=pOut;U=uOut;
+    }
+    var r=Math.max(0.08,micDist||0.3),theta=(micAngleDeg||0)*Math.PI/180;
+    var g=geomOf(cfg),ka=w*g.bellR/c,x=ka*Math.sin(theta);
+    var D=x<1e-4?1:2*besselJ1(x)/x;
+    var kr=w*r/c;
+    var amp=w*RHO/(4*Math.PI*r)*D;
+    /* j·e^(−jkr) = sin(kr)+j·cos(kr) */
+    return cmul([amp*Math.sin(kr),amp*Math.cos(kr)],U);
+  }
+
+  /* ===== 唇・舌・口腔・管の結合シミュレーション =====
+     唇: 横方向1自由度モデル（Adachi & Sato 1995; Velut 2016;
+     Fréour et al. 2020）。単位面積質量 µl の振動子で、
+       ÿ + (ωl/Ql)ẏ + ωl²(y−y0) = (p_front − p_mp − p_bern)/µl
+     y は唇開口高さ、y0 は静止開口、ωl は奏者が張力で決める
+     唇共振（音高へ自動追従しない）。接触時（y<0）は接触剛性が増す。
+     流れ: 開口チャネルの空気イナータンス La=ρ·l_ch/(b·y) と
+     Bernoulli抵抗の直列。狭窄部の静圧低下（Bernoulli吸着）は
+     噴流速度をTorricelli速度で制限して評価する。
+     舌: 口腔圧 pm と唇直前圧 pf の間のオリフィスとして実装。
+     接触位置（舌〜唇間容積）・遮断の強さ（漏れ面積）・解放速度が
+     パラメータ。遮断中は pf が下がり pm が肺圧まで予圧される。
+     口腔: 肺圧源＋抵抗＋口腔コンプライアンス。
+     数値積分: 半陰的Euler、4倍オーバーサンプリング、確保ゼロ。 */
   function Sim(sampleRate){
-    this.sr=sampleRate; this.os=4;    // 4倍オーバーサンプリング(唇接触・流量ODEの安定化)
-    this.buf=new Float64Array(16384); this.wp=0;
-    this.lp=0; this.x=0; this.v=0; this.pm=0; this.U=0;
-    this.gate=0; this.gateTarget=0; this.t=0;
-    this.tube={f1:117,f0:351,refl:0.90,bellFc:1200,zc:2.0e7,dfac:1.40,
-               micAngle:0,micDist:0.3,bellR:0.061,tubeLen:1.48,bodyGain:0.55,
-               bodyFb:0.03,nlGain:1,radFc:600};
-    this.modes=[]; this.seed=22222; this.noiseLp=0;
-    this.lp2=0; this.Uo=0; this.qo=0; this.pRms=0;
-    this.rad={x1:0,x2:0,y1:0,y2:0,fc:0};
-    this.dutyClosed=0; this.dutyN=0;
-    this.tubeT=Object.assign({},this.tube);
-    this.p={lipFreq:340,lipMass:0.0006,lipQ:10,h0:0.00012,width:0.012,
-            depth:0.0032,bern:0.2,pLung:3500,oralVol:6e-5,
-            vibCents:0,bendCents:0,tau:0.035};
+    this.sr=sampleRate; this.os=4;
+    this.maxModes=40; this.nModes=0;
+    this.mR=new Float64Array(this.maxModes);
+    this.mC=new Float64Array(this.maxModes);
+    this.mL=new Float64Array(this.maxModes);
+    this.mW=new Float64Array(this.maxModes);
+    this.mA=new Float64Array(this.maxModes); /* 放射伝達の実部係数 */
+    this.mB=new Float64Array(this.maxModes); /* 放射伝達の虚部係数 */
+    this.mp=new Float64Array(this.maxModes);
+    this.mi=new Float64Array(this.maxModes);
+    this.y=0.00005; this.vy=0; this.U=0;
+    this.pm=0; this.pf=0; this.lungEnv=0;
+    this.gateTarget=0; this.t=0;
+    this.tongueOpen=1; this.tongueHold=0; this.tonguing=true;
+    this.tongueSeq=0;
+    this.p={lipFreq:300,lipQ:6,mu:2.0,b:0.008,y0:0.00005,bern:0.6,
+            chanLen:0.008,pLung:4000,oralVol:6e-5,tau:0.035,
+            tongueSeal:0.02,tongueRelease:0.004,tongueFrontVol:2e-5,
+            vibCents:0,bendCents:0,attackTau:0.05};
     this.pT=Object.assign({},this.p);
+    this.vibPhase=0; this.gateTime=0;
     this.zcCount=0; this.prevOut=0;
     this.flowAvg=0; this.aperAvg=0; this.pmpAvg=0; this.meterN=0;
-    this.hpX=0; this.hpY=0; this.aaY=0;
-    /* 奏者の微小変動(唇張力・肺圧の揺らぎ)とビブラートの入り。
-       完全な周期音は電子音に聞こえるため、相関時間0.2〜0.4秒の
-       ランダムウォーク(OU過程)で唇共振±数¢・肺圧±1%程度を揺らす。
-       参考演奏の解析ではピッチ標準偏差約5¢、振幅変調約1dBだった。 */
-    this.humLip=0; this.humLung=0; this.humSeed=13579;
-    this.vibEnv=0; this.vibPhase=0; this.gateTime=0;
-    this.lungEnv=0; this.attackTau=0.045; this.valveSeq=0; this.valveNoise=0;
-    this.clickLp=0; this.tongueSeq=0; this.tongueDip=0;
-    /* 舌ゲート: 1=開、0=閉。タンギングは「閉じて口腔圧を予圧し、
-       一気に解放する」動作で、単なるアタック時定数の違いではない。
-       tongueHold>0 の間は閉鎖を保ち、解放時にノイズバーストが出る。 */
-    this.tongueOpen=1; this.tongueHold=0; this.tongueBurst=0; this.tonguing=true;
+    this.dutyClosed=0; this.dutyN=0;
     this.rawPeak=0; this.rawSum=0; this.rawN=0; this.limN=0;
-    this.clampN={buf:0,mode:0,y:0,nl:0,hp:0,U:0,pm:0}; this.stepN=0;
   }
   Sim.prototype.setTube=function(t){
-    if(t.modes){
-      /* インピーダンスピーク群を並列RLCタンク列(直列接続)として保持。
-         各タンク: ピーク周波数f・Q・ピーク高さR=|Z|peak。
-         C=Q/(wR), L=R/(wQ)。流量で駆動し、共鳴圧を出力に加える
-         (レジーム協力: ピークに乗る倍音ほど強く鳴る)。 */
-      var old=this.modes;
-      this.modes=t.modes.filter(function(m){return m.f>40&&m.f<4500;}).slice(0,18)
-        .map(function(m,i){
-          var w=2*Math.PI*m.f, R=Math.min(m.z,9e7), Q=Math.min(16,Math.max(6,m.q));
-          var o=old[i]||{p:0,i:0};
-          /* 高域のピークほど放射でエネルギーが逃げて共鳴の寄与は小さい。
-             そのまま足すと非調和な高域成分が増えて電子音的になるため、
-             900Hz以上は周波数とともに寄与を落とす。 */
-          var gFall=Math.pow(900/Math.max(900,m.f),0.75);
-          return {f:m.f,R:R,Q:Q,C:Q/(w*R),L:R/(w*Q),p:o.p||0,i:o.i||0,
-                  g:Math.sqrt(Math.min(1,R/6.5e7))*gFall};
-        });
-      var t2=Object.assign({},t); delete t2.modes; Object.assign(this.tubeT,t2);
-    } else Object.assign(this.tubeT,t);
+    if(!t.modes)return;
+    var modes=t.modes.slice(0,this.maxModes);
+    this.nModes=modes.length;
+    for(var i=0;i<modes.length;i++){
+      var m=modes[i],w=2*Math.PI*m.f,Q=Math.min(50,Math.max(2,m.q));
+      this.mR[i]=m.z; this.mC[i]=Q/(w*m.z); this.mL[i]=m.z/(w*Q);
+      this.mW[i]=w; this.mA[i]=m.outA||0; this.mB[i]=m.outB||0;
+    }
   };
   Sim.prototype.setParams=function(p){
     Object.assign(this.pT,p);
-    if(p.valveSeq!=null&&p.valveSeq!==this.valveSeq){
-      this.valveSeq=p.valveSeq;
-      if(this.gateTarget>0) this.valveNoise=1; /* 吹奏中のバルブ操作音 */
-    }
-    if(p.attackTau!=null) this.attackTau=p.attackTau;
-    if(p.tonguing!=null) this.tonguing=!!p.tonguing;
+    if(!this._init){this._init=true;Object.assign(this.p,this.pT);}
+    if(p.tonguing!=null)this.tonguing=!!p.tonguing;
     if(p.tongueSeq!=null&&p.tongueSeq!==this.tongueSeq){
       this.tongueSeq=p.tongueSeq;
-      if(this.gateTarget>0){
-        /* 連続タンギング: 舌を約30ms完全に閉じて流量を遮断し、
-           口腔圧を予圧してから解放する。閉鎖が短いと音が分離せず、
-           長いとレガートの流れが切れる。実測の舌接触は数十ms級。 */
-        this.tongueHold=0.030; this.tongueDip=1;
-      }
+      if(this.gateTarget>0)this.tongueHold=0.030; /* 連続タンギングの遮断 */
     }
   };
   Sim.prototype.setGate=function(on){
     if(on&&this.gateTarget===0){
-      this.gateTime=0; this.vibEnv=0;
+      this.gateTime=0; this.vibPhase=0;
       if(this.tonguing){
-        /* タンギング: 舌で閉じた状態から始め、舌の後ろの口腔圧を
-           肺圧近くまで予圧して、約15ms後に一気に解放する。
-           解放時の圧力パルスと乱流バーストが「舌の感触」を作る。 */
-        this.tongueOpen=0; this.tongueHold=0.008; this.tongueDip=1;
-        this.lungEnv=1;
+        /* 舌で遮断した状態から始め、口腔圧を予圧して解放する */
+        this.tongueOpen=0; this.tongueHold=0.010;
         this.pm=Math.max(this.pm,(this.pT.pLung||3000)*0.95);
+        this.pf=Math.min(this.pf,this.pm*0.3);
       }else{
-        /* 息だけ: 舌は開いたまま、予圧なしで肺圧が緩やかに上がる */
         this.tongueOpen=1; this.tongueHold=0;
-        this.pm=Math.min(this.pm,(this.pT.pLung||3000)*0.15);
       }
-      this.x=Math.max(this.x,(this.pT.h0||0.0001)*0.5);
     }
     this.gateTarget=on?1:0;
   };
   Sim.prototype.step=function(){
-    var dt=1/(this.sr*this.os), p=this.p, pT=this.pT, tb=this.tube, tbT=this.tubeT;
-    var tau=pT.tau||0.035, key;
-    if(this._kkTau!==tau){ this._kkTau=tau; this._kk=1-Math.exp(-dt/tau); }
+    var dt=1/(this.sr*this.os),p=this.p,pT=this.pT;
+    var tau=pT.tau||0.035;
+    if(this._kkTau!==tau){this._kkTau=tau;this._kk=1-Math.exp(-dt/tau);}
     var kk=this._kk;
-    p.lipFreq+=(pT.lipFreq-p.lipFreq)*kk; p.h0+=(pT.h0-p.h0)*kk;
-    p.pLung+=(pT.pLung-p.pLung)*kk; p.oralVol+=(pT.oralVol-p.oralVol)*kk;
-    p.width+=(pT.width-p.width)*kk; p.depth+=(pT.depth-p.depth)*kk;
-    p.lipMass=pT.lipMass; p.lipQ=pT.lipQ; p.bern=pT.bern;
-    p.oralF=pT.oralF; p.noiseAmp=pT.noiseAmp;
-    p.areaQ=pT.areaQ; p.contactK=pT.contactK; p.preload=pT.preload;
-    p.vibCents=pT.vibCents; p.bendCents=pT.bendCents;
-    /* 初期値が無い項目を補間するとNaNになり出力が無音化するため、
-       未設定・非有限の場合は目標値をそのまま入れる */
-    tb.f1+=(tbT.f1-tb.f1)*kk; tb.f0+=(tbT.f0-tb.f0)*kk;
-    tb.refl+=(tbT.refl-tb.refl)*kk; tb.bellFc+=(tbT.bellFc-tb.bellFc)*kk;
-    tb.zc+=(tbT.zc-tb.zc)*kk; tb.dfac+=(tbT.dfac-tb.dfac)*kk;
-    tb.micAngle+=(tbT.micAngle-tb.micAngle)*kk; tb.micDist+=(tbT.micDist-tb.micDist)*kk;
-    tb.bellR+=(tbT.bellR-tb.bellR)*kk; tb.tubeLen+=(tbT.tubeLen-tb.tubeLen)*kk;
-    tb.bodyGain+=(tbT.bodyGain-tb.bodyGain)*kk; tb.bodyFb+=(tbT.bodyFb-tb.bodyFb)*kk;
-    tb.nlGain+=(tbT.nlGain-tb.nlGain)*kk; tb.radFc+=(tbT.radFc-tb.radFc)*kk;
-    /* アタック/リリース: 舌のゲート開閉と肺圧の立ち上がりは別時定数。
-       タンギングでも発振が定常に達するまで60〜100msかかるのが実物で、
-       一瞬で立ち上がると電子音に聞こえる。息だけのアタックは更に緩やか。
-       リリースは息を止めてから管の残響が減衰する形にする。 */
-    if(!this._envC){ var e=function(t){return 1-Math.exp(-dt/t);};
-      this._envC={gT:e(0.008),gB:e(0.045),gR:e(0.022),lT:e(0.012),lR:e(0.055),
-        tC:e(0.006),tO:e(0.0035),vib:e(0.35),burst:Math.exp(-dt/0.018),
-        dip:Math.exp(-dt/0.028),uDecay:Math.exp(-dt/0.0002)}; }
-    var ec=this._envC;
-    this.gate+=(this.gateTarget-this.gate)*
-      (this.gateTarget>this.gate?(this.tonguing?ec.gT:ec.gB):ec.gR);
-    var lungC;
-    if(this.gateTarget>this.lungEnv){
-      if(this.tonguing) lungC=ec.lT;
-      else{ if(this._atkTau!==this.attackTau){this._atkTau=this.attackTau;
-              this._atkC=1-Math.exp(-dt/this.attackTau);} lungC=this._atkC; }
-    } else lungC=ec.lR;
-    this.lungEnv+=(this.gateTarget-this.lungEnv)*lungC;
-    /* 舌ゲートの開閉。閉鎖は速く(約6ms)、解放は更に速く(約3.5ms)。
-       保持時間が終わった瞬間に乱流バーストを立てる。 */
+    p.lipFreq+=(pT.lipFreq-p.lipFreq)*kk;
+    p.pLung+=(pT.pLung-p.pLung)*kk;
+    p.y0+=(pT.y0-p.y0)*kk;
+    p.oralVol+=(pT.oralVol-p.oralVol)*kk;
+    p.mu=pT.mu;p.b=pT.b;p.lipQ=pT.lipQ;p.bern=pT.bern;
+    p.chanLen=pT.chanLen;p.disp=pT.disp||0;p.tongueSeal=pT.tongueSeal;
+    p.tongueRelease=pT.tongueRelease;p.tongueFrontVol=pT.tongueFrontVol;
+    p.vibCents=pT.vibCents;p.bendCents=pT.bendCents;
+    p.attackTau=pT.attackTau;
+    /* 肺圧エンベロープ: 奏者の息の立ち上がり/止め方 */
+    var atkTau=this.tonguing?0.035:(p.attackTau||0.085);
+    var lungTau=this.gateTarget>this.lungEnv?atkTau:0.055;
+    this.lungEnv+=(this.gateTarget-this.lungEnv)*(1-Math.exp(-dt/lungTau));
+    if(this.gateTarget>0)this.gateTime+=dt;
+    this.t+=dt;
+    /* 舌オリフィスの開閉 */
     if(this.tongueHold>0){
       this.tongueHold-=dt;
-      this.tongueOpen+=(0-this.tongueOpen)*ec.tC;
-      if(this.tongueHold<=0&&this.gateTarget>0){
-        this.tongueBurst=1;
-        /* 解放の圧力パルスが唇を押し開く初速。予圧が高いほど大きい。
-           これがないと発振の成長が遅く、舌の解放感が出ない。 */
-        this.v+=0.17*Math.sqrt(Math.max(0.2,this.pm/4000));
-        this.x+=p.h0*0.6;
-      }
+      this.tongueOpen+=(0-this.tongueOpen)*(1-Math.exp(-dt/0.006));
     }else{
-      this.tongueOpen+=(1-this.tongueOpen)*ec.tO;
+      var relTau=Math.max(0.0005,p.tongueRelease||0.004);
+      this.tongueOpen+=(1-this.tongueOpen)*(1-Math.exp(-dt/relTau));
     }
-    if(this.tongueBurst>0.001) this.tongueBurst*=ec.burst;
-    else this.tongueBurst=0;
-    if(this.gateTarget>0) this.gateTime+=dt;
-    /* ビブラートは発音直後にはかからず、0.25秒ほど遅れて育つ */
-    var vibTarget=(this.gateTarget>0&&this.gateTime>0.22)?1:0;
-    this.vibEnv+=(vibTarget-this.vibEnv)*ec.vib;
-    this.t+=dt;
-    // 管: 遅延線読み出し + ベル反射
-    var D=this.sr*this.os/Math.max(30,tb.f1)*tb.dfac;
-    D=Math.min(D,this.buf.length-4);
-    var rp=this.wp-D, i0=Math.floor(rp), frac=rp-i0, L=this.buf.length;
-    var idx=((i0%L)+L)%L, idx1=(idx+1)%L;
-    var delayed=this.buf[idx]*(1-frac)+this.buf[idx1]*frac;
-    /* ベル反射フィルタ: 周波数依存反射(放射損失は高域ほど大きい)を
-       2次ローパスで近似。1次より位相・減衰特性が実測の反射係数に近い。 */
-    if(Math.abs((this._bellFc||0)-tb.bellFc)>1){ this._bellFc=tb.bellFc;
-      this._aLp=1-Math.exp(-2*Math.PI*tb.bellFc*dt); }
-    var aLp=this._aLp;
-    this.lp+=aLp*(delayed-this.lp);
-    this.lp2+=aLp*(this.lp-this.lp2);
-    var reflWave=-tb.refl*this.lp2;
-    /* モーダル共鳴体の圧をマウスピース圧へ弱く帰還させる(レジーム協力)。
-       出力に足すだけでは発振周波数は管ピークに引かれないため、
-       インピーダンスピーク群の共鳴圧の一部を唇の下流圧に戻す。 */
-    var pmp=reflWave+tb.zc*this.U+(tb.bodyFb||0)*(this.pBody||0);
-    /* 唇開口と流量。開口面積は高さに比例せず、唇の両端が先に閉じるため
-       S∝h^q (q>1) の面積-高さ関係になる(Bromage, Campbell & Gilbert 2010)。
-       ここでは S=width·h·(h/(h+h_c))^(q-1) とし、小開口ほど面積が
-       絞られて流量パルスが細く、実効的な閉鎖が長くなる。 */
-    var h=Math.max(0,p.h0+this.x);
-    var areaQ=p.areaQ==null?1.7:p.areaQ;
-    if(this.tongueDip>0.001) this.tongueDip*=ec.dip;
-    var A=p.width*h*(areaQ===1?1:Math.pow(h/(h+0.00035),areaQ-1))*this.gate*this.tongueOpen;
-    var dp=this.pm-pmp, U=this.U;
-    if(A>1e-10){
-      var La=RHO*0.008/A;
-      U+=(dp-RHO*U*Math.abs(U)/(2*0.81*A*A))/La*dt;
-    } else U*=ec.uDecay;
-    if(!isFinite(U))U=0;
-    /* 流量の物理的上限。平均流量は2〜4e-4 m3/s級で、旧上限0.004は
-       zc*Uで8万Paの波を作り、出力スパイクと音割れの源だった */
-    if(U>0.0012||U<-0.0012)this.clampN.U++;
-    U=Math.max(-0.0012,Math.min(0.0012,U)); this.U=U;
-    /* 息ノイズ: アパーチャ噴流の乱流。振幅は開口面積と噴流速度
-       sqrt(2dp/rho) に比例し、管へ注入して共鳴で整形する
-       (白色ノイズの直接加算ではない)。発振の種にもなる。 */
-    this.seed=(this.seed*1103515245+12345)&0x7fffffff;
-    var white=this.seed/0x40000000-1;
-    if(!this._noiseA) this._noiseA=1-Math.exp(-2*Math.PI*2800*dt);
-    this.noiseLp+=this._noiseA*(white-this.noiseLp);
-    var Un=(p.noiseAmp==null?0.6:p.noiseAmp)*A*Math.sqrt(Math.max(0,dp)/RHO)*0.015*this.noiseLp*2.2;
-    /* 舌解放時の乱流バースト: 予圧された空気が狭い開口を一気に抜ける
-       高域ノイズ。管へ注入して共鳴で整形される。振幅は圧力差の
-       平方根に比例し、約18msで減衰する。 */
-    if(this.tongueBurst>0.001){
-      var burstHp=white-this.noiseLp;
-      Un+=this.tongueBurst*burstHp*2.2e-6*Math.sqrt(Math.max(0,dp));
-    }
-    if(h<=0) this.dutyClosed++;
-    this.dutyN++;
-    // 唇運動方程式
-    this.vibPhase+=2*Math.PI*5.2*dt*(1+this.humLip*0.004);
-    var vibC=p.vibCents*this.vibEnv*Math.sin(this.vibPhase);
-    var vib=Math.pow(2,(vibC+this.humLip)/1200);
-    var bend=Math.pow(2,p.bendCents/1200);
-    var fLip=p.lipFreq*vib*bend;
-    var k=p.lipMass*Math.pow(2*Math.PI*fLip,2);
-    var r=2*Math.PI*fLip*p.lipMass/p.lipQ;
-    var S=p.width*p.depth;
-    /* Bernoulli吸着: 狭窄部の静圧低下は圧力差dpを超えられない。
-       開口が小さい瞬間にU/Aが発散して唇を不規則に叩き、
-       発振がカオス的になる(周期性が崩れて電子音的になる)ため、
-       噴流速度をTorricelli速度 sqrt(2|dp|/rho) で制限し、
-       吸着圧もdpの一定割合までに制限する。 */
-    var jetV=A>1e-10?U/A:0;
-    var jetMax=Math.sqrt(2*Math.abs(dp)/RHO);
-    jetV=Math.max(-jetMax,Math.min(jetMax,jetV));
-    var bernP=p.bern*0.5*RHO*jetV*Math.abs(jetV);
-    bernP=Math.max(-0.4*Math.abs(dp),Math.min(0.4*Math.abs(dp),bernP));
-    var bern=S*bernP;
-    /* 唇の予圧(マウスピースへの圧着): ばねの平衡点を閉方向へずらす。
-       平均開口が下がり閉鎖率が上がる。奏者のマウスピース圧に対応。 */
-    var acc=(S*dp-bern-r*this.v-k*(this.x+(p.preload||0)))/p.lipMass;
-    /* 唇衝突: 閉鎖時は接触剛性と追加減衰。閉鎖率(duty cycle)が
-       開口波形の鋭さを決め、閉鎖が短いほど高次倍音が増える。
-       接触剛性を下げると唇同士の圧着が柔らかく閉鎖が長引く。 */
-    var contactK=p.contactK==null?4:p.contactK;
-    if(this.x<-p.h0*0.9) acc+=(-(this.x+p.h0*0.9)*k*contactK-this.v*r*2)/p.lipMass;
-    this.v+=acc*dt; this.x+=this.v*dt;
-    if(this.x<-p.h0*1.6){ this.x=-p.h0*1.6; if(this.v<0)this.v*=-0.2; }
-    if(this.x>0.002){ this.x=0.002; if(this.v>0)this.v*=-0.2; }
-    if(!isFinite(this.x)||Math.abs(this.x)>0.02){ this.x=0; this.v=0; }
-    /* 口腔+声道: 肺圧源-抵抗-口腔容量に、舌の位置で決まる声道共鳴
-       (直列RLCシャント、母音フォルマント相当)を上流側に結合。
-       舌が上がる(oral大)と共鳴周波数が上がり高音域で効く。 */
-    var C=p.oralVol/145638; /* RHO*c(34C)^2 の定数化 */
-    var Uo=0;
-    if(p.oralF){
-      if(this._oralF!==p.oralF||this._oralC!==C){ this._oralF=p.oralF; this._oralC=C;
-        var wo=2*Math.PI*p.oralF; this._Lo=1/(wo*wo*C);
-        this._Ro=Math.sqrt(this._Lo/C)/6; }
-      var Lo=this._Lo, Ro=this._Ro;
-      this.Uo+=(this.pm-Ro*this.Uo-this.qo/C)/Lo*dt;
-      this.qo+=this.Uo*dt; Uo=this.Uo;
-      if(!isFinite(this.Uo)){this.Uo=0;this.qo=0;Uo=0;}
-    }
-    var pLungEff=p.pLung*this.lungEnv*(1+this.humLung);
-    this.pm+=(((pLungEff-this.pm)/2.5e6)-U-Uo)/C*dt;
+    /* 管: モーダル圧の和がマウスピース圧 */
+    var pmp=0,i;
+    for(i=0;i<this.nModes;i++)pmp+=this.mp[i];
+    /* 口腔（舌の後ろ）: 肺圧源−抵抗−コンプライアンス */
+    var C=p.oralVol/(RHO*355*355);
+    var Cf=Math.max(1e-6,p.tongueFrontVol||2e-5)/(RHO*355*355);
+    var pLungEff=p.pLung*this.lungEnv;
+    var At=(p.tongueSeal||0.02)*1e-6
+          +this.tongueOpen*this.tongueOpen*2.5e-5;
+    var dpt=this.pm-this.pf;
+    var Ut=At*(dpt<0?-1:1)*Math.sqrt(2*Math.abs(dpt)/RHO)*0.8;
+    this.pm+=(((pLungEff-this.pm)/2e5)-Ut)/C*dt;
+    this.pf+=(Ut-this.U)/Cf*dt;
     if(!isFinite(this.pm))this.pm=0;
-    if(this.pm>25000||this.pm<-3000)this.clampN.pm++;
-    this.pm=Math.max(-3000,Math.min(25000,this.pm));
-    // 管へ送出する波(息ノイズ込み)
-    Un=Math.max(-0.0006,Math.min(0.0006,Un));
-    var sendW=tb.zc*(U+Un);
-    if(sendW>150000||sendW<-150000)this.clampN.buf++;
-    this.buf[this.wp%L]=Math.max(-150000,Math.min(150000,sendW)); this.wp++; this.stepN++;
-    this.flowAvg+=U; this.aperAvg+=h; this.pmpAvg+=Math.abs(pmp); this.meterN++;
-    this._Uin=U+Un; return pmp;
+    if(!isFinite(this.pf))this.pf=0;
+    this.pm=Math.max(-3000,Math.min(30000,this.pm));
+    this.pf=Math.max(-5000,Math.min(30000,this.pf));
+    /* 唇開口を通る流れ: イナータンス＋Bernoulli抵抗 */
+    var y=this.y,dp=this.pf-pmp,U=this.U;
+    var A=p.b*Math.max(0,y);
+    if(A>1e-10){
+      var La=RHO*p.chanLen/A;
+      U+=(dp-RHO*U*Math.abs(U)/(2*0.81*A*A))/La*dt;
+    }else U*=Math.exp(-dt/0.0002);
+    if(!isFinite(U))U=0;
+    U=Math.max(-0.002,Math.min(0.002,U));
+    this.U=U;
+    /* Bernoulli吸着（狭窄部の静圧低下） */
+    var bernP=0;
+    if(p.bern&&y>1e-6){
+      var jetMax=Math.sqrt(2*Math.abs(dp)/RHO);
+      var jetV=Math.max(-jetMax,Math.min(jetMax,U/(p.b*y)));
+      bernP=p.bern*0.5*RHO*jetV*Math.abs(jetV);
+      var bl=0.5*Math.abs(dp);
+      bernP=Math.max(-bl,Math.min(bl,bernP));
+    }
+    /* 唇の運動方程式（横方向1自由度・単位面積質量） */
+    this.vibPhase+=2*Math.PI*5.2*dt;
+    var vibEnv=this.gateTime>0.25?Math.min(1,(this.gateTime-0.25)/0.35):0;
+    var cents=(p.vibCents||0)*vibEnv*Math.sin(this.vibPhase)
+             +(p.bendCents||0);
+    var wl=2*Math.PI*p.lipFreq*Math.pow(2,cents/1200);
+    var acc=((dp-bernP)/p.mu)-(wl/p.lipQ)*this.vy-wl*wl*(y-p.y0);
+    if(y<0)acc+=-y*wl*wl*1.5-this.vy*(wl/p.lipQ)*1; /* 唇接触 */
+    this.vy+=acc*dt;
+    this.y+=this.vy*dt;
+    if(this.y<-0.0003){this.y=-0.0003;if(this.vy<0)this.vy*=-0.2;}
+    if(this.y>0.003){this.y=0.003;if(this.vy>0)this.vy*=-0.2;}
+    if(!isFinite(this.y)||Math.abs(this.y)>0.01){this.y=p.y0;this.vy=0;}
+    if(this.y<=0)this.dutyClosed++;
+    this.dutyN++;
+    /* モード駆動と放射出力の蓄積 */
+    var out=0;
+    var Udrive=U+(p.disp||0)*p.b*p.chanLen*this.vy;
+    for(i=0;i<this.nModes;i++){
+      var dpk=(Udrive-this.mp[i]/this.mR[i]-this.mi[i])/this.mC[i];
+      this.mi[i]+=this.mp[i]/this.mL[i]*dt;
+      this.mp[i]+=dpk*dt;
+      if(!isFinite(this.mp[i])||!isFinite(this.mi[i])){
+        this.mp[i]=0;this.mi[i]=0;}
+      out+=this.mA[i]*this.mp[i]+this.mB[i]*dpk/this.mW[i];
+    }
+    this.flowAvg+=U;
+    this.aperAvg+=Math.max(0,this.y);
+    this.pmpAvg+=Math.abs(pmp);
+    this.meterN++;
+    return out; /* マイク位置の放射音圧 [Pa] */
   };
   Sim.prototype.render=function(){
-    /* 奏者の微小変動を更新(OU過程。唇±約3.5¢、肺圧±約1.2%) */
-    this.humSeed=(this.humSeed*1103515245+12345)&0x7fffffff;
-    var hr1=this.humSeed/0x40000000-1;
-    this.humSeed=(this.humSeed*1103515245+12345)&0x7fffffff;
-    var hr2=this.humSeed/0x40000000-1;
-    var humAmt=this.gateTarget>0?1:0.3;
-    this.humLip+=(-this.humLip/(0.30*this.sr)
-      +3.5*Math.sqrt(2/(0.30*this.sr))*hr1*1.73)*humAmt;
-    this.humLung+=(-this.humLung/(0.22*this.sr)
-      +0.012*Math.sqrt(2/(0.22*this.sr))*hr2*1.73)*humAmt;
-    var acc=0, accU=0;
-    for(var i=0;i<this.os;i++){ acc+=this.step(); accU+=this._Uin; }
-    var tb=this.tube;
-    /* モーダル共鳴体: インピーダンスピーク群を流量で駆動(基本レート) */
-    var pBody=0, Uin=accU/this.os, dtm=1/this.sr;
-    for(var mi=0;mi<this.modes.length;mi++){
-      var md=this.modes[mi];
-      md.i+=md.p/md.L*dtm;
-      md.p+=(Uin-md.p/md.R-md.i)/md.C*dtm;
-      if(!isFinite(md.p)||!isFinite(md.i)){md.p=0;md.i=0;}
-      if(md.p>90000||md.p<-90000)this.clampN.mode++;
-      md.p=Math.max(-90000,Math.min(90000,md.p));
-      pBody+=md.g*md.p;
-    }
-    this.pBody=pBody;
-    var y=acc/this.os + (tb.bodyGain==null?0.35:tb.bodyGain)*pBody;
-    if(y>90000||y<-90000)this.clampN.y++;
-    y=Math.max(-90000,Math.min(90000,y)); /* 数値暴走時の安全上限のみ(通常は届かない) */
-    /* 非線形伝搬(ブラッシネス): 有限振幅波の急峻化を集中定数で近似。
-       衝撃波形成距離 xs=rho*c^3/(beta*w*p_amp), beta=(gamma+1)/2=1.2。
-       急峻化パラメータ sigma=L/xs が大きい(強奏・高音)ほど波形前縁が
-       立って高次倍音が生成される。弱奏ではほぼ線形=丸い。
-       急峻化は基音エネルギーを高次倍音へ移す現象なので、y|y| の
-       基音成分(低域)を差し引いて高域成分だけを加える。素の y|y| を
-       足すと基音が増えて重心がむしろ下がるため。 */
-    this.pRms+= (y*y-this.pRms)*(1-Math.exp(-1/(this.sr*0.05)));
-    var pAmp=Math.sqrt(Math.max(0,this.pRms))*1.414;
-    var w0=2*Math.PI*Math.max(60,tb.f0||tb.f1*3);
-    var xs=RHO*Math.pow(343,3)/(1.2*w0*Math.max(1,pAmp));
-    var sigma=(tb.tubeLen||1.48)/xs;
-    var eps=Math.min(0.9,2.4*sigma)*(tb.nlGain==null?1:tb.nlGain);
-    var nlIn=y*Math.abs(y)/14000; /* 急峻化は補助項。旧/1200では出力の主成分になりクランプで割れていた */
-    if(nlIn>60000||nlIn<-60000)this.clampN.nl++;
-    var nlRaw=Math.max(-60000,Math.min(60000,nlIn));
-    var nlFc=Math.max(80,(tb.f0||300)*1.2);
-    if(Math.abs((this._nlFc||0)-nlFc)>1){ this._nlFc=nlFc;
-      this._nlA=1-Math.exp(-2*Math.PI*nlFc/this.sr); }
-    this.nlLp=(this.nlLp||0)+this._nlA*(nlRaw-(this.nlLp||0));
-    if(eps>0.002) y=y+eps*(nlRaw-this.nlLp);
-    /* ベル放射の指向特性: 円形ピストン近似 D(theta,f)=2J1(ka sinθ)/(ka sinθ)。
-       軸外では高域が落ちる。等価ローパス遮断 fc≈c/(2π a sinθ) の
-       2次バターワースで近似し、距離減衰 0.3/r と空気吸収を加える。 */
-    var theta=(tb.micAngle||0)*Math.PI/180, dist=Math.max(0.08,tb.micDist||0.3);
-    var fc=theta<0.02?16000:343/(2*Math.PI*(tb.bellR||0.061)*Math.sin(theta));
-    fc=Math.min(fc,14000/Math.sqrt(dist/0.3));
-    fc=Math.max(500,Math.min(17000,fc));
-    if(Math.abs(fc-this.rad.fc)>1){
-      this.rad.fc=fc;
-      var w=2*Math.PI*fc/this.sr, alpha=Math.sin(w)/(2*0.7071), cw=Math.cos(w);
-      var a0=1+alpha;
-      this.rad.b0=((1-cw)/2)/a0; this.rad.b1=(1-cw)/a0; this.rad.b2=((1-cw)/2)/a0;
-      this.rad.a1=(-2*cw)/a0; this.rad.a2=(1-alpha)/a0;
-    }
-    var rd=this.rad;
-    var yf=rd.b0*y+rd.b1*rd.x1+rd.b2*rd.x2-rd.a1*rd.y1-rd.a2*rd.y2;
-    rd.x2=rd.x1; rd.x1=y; rd.y2=rd.y1; rd.y1=yf;
-    y=yf*Math.min(1.6,0.3/dist);
-    /* 放射: 遠方音圧 p(r,t)=rho/(4πr)·dQ/dt (Q=ベル体積速度)。
-       マウスピース圧そのものではなく微分特性で放射されるため、
-       高次倍音が相対的に強く出る。ただしマイクは30cmの近距離で
-       完全な遠方微分にはならないため、遮断はベル放射のカットオフ
-       c/(2πa)≈900Hzより低めの1次ハイパスで近似する。 */
-    var fcHp=tb.radFc==null||!isFinite(tb.radFc)?600:tb.radFc, aHp=1/(1+2*Math.PI*fcHp/this.sr);
-    if(!isFinite(this.hpY)||!isFinite(this.hpX)){ this.hpY=0; this.hpX=0; }
-    if(!isFinite(y)) y=0;
-    this.hpY=aHp*(this.hpY+y-this.hpX); this.hpX=y;
-    if(this.hpY>150000||this.hpY<-150000)this.clampN.hp++;
-    this.hpY=Math.max(-150000,Math.min(150000,this.hpY));
-    if(this.prevOut<=0&&this.hpY>0)this.zcCount++;
-    this.prevOut=this.hpY;
-    /* ゲインステージング: hpY(放射圧相当)は定常で数千Pa級になり、
-       旧スケール(2.2/7500)ではリミッタ前ピークが1を大きく超えて
-       波形が平坦化していた(実測: mfでサンプルの6〜8割が飽和)。
-       1/10に下げ、ffでもリミッタ前ピークが概ね0.8未満に収まる
-       ようにする。音量感は後段の固定ゲインで合わせ、ダイナミクス
-       による音量差はモデル自体の圧力差で出す(二重に掛けない)。 */
-    var out=this.hpY*2.2/170000;
-    /* バルブ操作音: ピストンの機械音を短い帯域ノイズで。吹奏中のみ、
-       音に対して-35dB程度に抑える(聞こえるか聞こえないか程度)。 */
-    if(this.valveNoise>0.001){
-      this.seed=(this.seed*1103515245+12345)&0x7fffffff;
-      var cw=this.seed/0x40000000-1;
-      this.clickLp+=0.35*(cw-this.clickLp);
-      out+=(cw-this.clickLp)*this.valveNoise*0.012;
-      this.valveNoise*=Math.exp(-1/(this.sr*0.025));
-    }
+    var acc=0;
+    for(var i=0;i<this.os;i++)acc+=this.step();
+    var pRad=acc/this.os; /* 4倍オーバーサンプリングの間引き平均 */
+    if(this.prevOut<=0&&pRad>0)this.zcCount++;
+    this.prevOut=pRad;
+    /* 放射音圧をデジタル振幅へ。mfで数十Pa級になるため固定スケール。
+       ダイナミクスはモデル自体の圧力差で出る。 */
+    var out=pRad/60;
     if(!isFinite(out))out=0;
-    /* リミッタ前ピークと作動率の診断(メータ表示・検証用) */
     this.rawPeak=Math.max(this.rawPeak,Math.abs(out));
-    this.rawSum+=out*out; this.rawN++;
-    if(Math.abs(out)>0.7) this.limN++;
-    /* 安全用ソフトクリップ: 0.7以下は完全線形(旧tanhは常時波形を潰していた)。
-       非線形項・モーダル項は基本レート計算のため高域に折り返しが出る。
-       13kHzの1次ローパスでエイリアシングのガリガリ感を抑える。 */
+    this.rawSum+=out*out;this.rawN++;
+    if(Math.abs(out)>0.9)this.limN++;
+    /* 安全用ソフトクリップのみ（0.9以下は完全線形） */
     var ao=Math.abs(out);
-    if(ao>0.7) out=(out<0?-1:1)*(0.7+0.25*Math.tanh((ao-0.7)/0.25));
-    if(!this._aaA) this._aaA=1-Math.exp(-2*Math.PI*13000/this.sr);
-    if(!isFinite(this.aaY))this.aaY=0;
-    this.aaY+=this._aaA*(out-this.aaY);
-    return this.aaY;
+    if(ao>0.9)out=(out<0?-1:1)*(0.9+0.09*Math.tanh((ao-0.9)/0.09));
+    return out;
   };
   Sim.prototype.readMeter=function(elapsed){
     var m={f0:elapsed>0?this.zcCount/elapsed:0,
       flow:this.meterN?this.flowAvg/this.meterN:0,
       aper:this.meterN?this.aperAvg/this.meterN:0,
-      pmp:this.meterN?this.pmpAvg/this.meterN:0, pm:this.pm,
+      pmp:this.meterN?this.pmpAvg/this.meterN:0,pm:this.pm,
       duty:this.dutyN?this.dutyClosed/this.dutyN:0,
       rawPeak:this.rawPeak,
       rawRms:this.rawN?Math.sqrt(this.rawSum/this.rawN):0,
@@ -1585,7 +1495,8 @@ function createPHYS(){
     for(i2=0;i2<len;i2++){ L[i2]*=g; R[i2]*=g; }
     return {L:L,R:R,rt60:rt60,wet:room.wet};
   }
-  return {impedance:impedance,findPeaks:findPeaks,Sim:Sim,roomIR:roomIR,ROOMS:ROOMS,
+  return {impedance:impedance,findPeaks:findPeaks,fitModes:fitModes,
+          radiationTransfer:radiationTransfer,Sim:Sim,roomIR:roomIR,ROOMS:ROOMS,
           soundSpeed:soundSpeed,VALVE_ADD:VALVE_ADD,GEOM:GEOM};
 }
 
@@ -1681,72 +1592,82 @@ function dotsHTML(v){
   return '<span class="dots">'+v.map(function(on){return '<i class="'+(on?"on":"")+'"></i>';}).join("")+'</span>';
 }
 
-/* ============ 音源（物理モデル優先・加算合成フォールバック） ============ */
+/* ============ 音源（物理シミュレーションのみ） ============ */
 var AC=null, master=null, voice=null;
 var physNode=null, physReady=false, physFailed=false, physMeter=null, physGain=null;
-var valveSeq=0, lastValveKey="", tongueSeq=0;
+var tongueSeq=0;
+var modeCache={};
+/* 管のモーダル表現と放射伝達係数（運指・楽器・マウスピース・ミュート・
+   気温・スライド・マイク位置で決まる。キャッシュする） */
+function physModes(c){
+  var mic=MIC_PRESETS[settings.mic];
+  var key=[settings.inst,settings.mp,settings.mute,settings.tempC,
+    settings.boreOverride?settings.bore:"-",settings.mic,settings.refA,
+    state.valves.map(function(v){return v?1:0;}).join(""),
+    c.slide.s1+","+c.slide.s3].join("|");
+  if(modeCache[key])return modeCache[key];
+  var cfg=physCfg(state.valves,[c.slide.s1,c.slide.s3]);
+  var cal=physCal()*(settings.refA/442);
+  var modes=PHYS.fitModes(cfg,cal,3200).map(function(m){
+    var H=PHYS.radiationTransfer(m.f,cfg,mic.angle,mic.dist,cal);
+    /* モード圧 p_k は共鳴時 αkRk·U なので、放射圧への換算は H/(αkRk) */
+    return {f:m.f,q:m.q,z:m.z,outA:H[0]/m.z,outB:H[1]/m.z};
+  });
+  modeCache[key]=modes;
+  return modes;
+}
+/* 奏者の初期値プリセット: 選択した倍音に適した唇共振の目安。
+   唇共振そのものは奏者パラメータで、音高へ自動追従しない。
+   「唇の張り」スライダーを動かせば共振がずれて、実物同様に
+   音程が外れたり別倍音へ落ちたり鳴らなくなったりする。 */
+/* 奏者プリセット: 倍音ごとに [唇共振比, 肺圧係数, 静止開口mm] を
+   pp/mf/ff の3点で持ち、dynで補間する。奏者が音ごとに構えを変える
+   ことに対応する初期値校正であり、唇の張りスライダーを動かせば
+   共振がずれて外れる・落ちる性質はそのまま残る。 */
+var LIP_PRESET={
+  1:{r:[0.65,0.70,0.70],p:[0.90,0.36,0.77],y:[0.03,0.03,0.18]},
+  2:{r:[0.65,0.70,0.70],p:[0.90,0.36,0.77],y:[0.03,0.03,0.18]},
+  3:{r:[0.65,0.65,0.60],p:[1.04,0.36,0.51],y:[0.03,0.03,0.03]},
+  4:{r:[0.75,0.70,0.65],p:[0.36,0.51,0.54],y:[0.03,0.03,0.03]},
+  5:{r:[0.75,0.70,0.70],p:[1.06,1.06,0.51],y:[0.03,0.18,0.18]},
+  6:{r:[0.80,0.80,0.75],p:[0.54,0.54,0.54],y:[0.03,0.03,0.03]},
+  7:{r:[0.90,0.85,0.85],p:[0.57,1.19,0.86],y:[0.03,0.18,0.18]},
+  8:{r:[0.90,0.85,0.85],p:[0.60,1.25,0.90],y:[0.03,0.18,0.18]}
+};
+function lipPreset(n,dyn){
+  var pr=LIP_PRESET[Math.min(8,Math.max(1,n))]||LIP_PRESET[8];
+  var x=clamp(dyn,0,1)*2, i=Math.min(1,Math.floor(x)), t=x-i;
+  function ip(a){return a[i]+(a[i+1]-a[i])*t;}
+  return {ratio:ip(pr.r),pScale:ip(pr.p),y0:ip(pr.y)/1000};
+}
 function physParams(){
   var dyn=(state.demo&&state.demoDyn!=null)?state.demoDyn:state.dyn;
-  var c=computeNow(), inst=INSTRUMENTS[settings.inst], mp=MP_PRESETS[settings.mp];
-  var mic=MIC_PRESETS[settings.mic];
+  var c=computeNow(), mp=MP_PRESETS[settings.mp];
   var target=c.freq, n=Math.max(1,state.harmonic);
-  var sc=350/target;
-  var muteFx={none:[0,1],straight:[0.05,0.55],cup:[0.03,0.4],harmon:[0.07,0.32]}[settings.mute];
-  /* インピーダンスピーク群(モーダル共鳴体用)。校正係数はcomputeNowと同一。 */
-  var pk=physPeaks(state.valves,[c.slide.s1,c.slide.s3]);
-  var cal=physCal()*(settings.refA/442);
-  var modes=pk.map(function(p){ return {f:p.f*cal,q:p.q,z:p.z}; });
-  /* 音程校正(唇パラメータの校正): 唇共振比・肺圧・ウェーブガイド遅延
-     係数を音域(倍音次数)ごとに校正し、実発振f0が表示ピークに合うように
-     した。ピッチ自体は与えず、唇と管の結合発振で決まる。低音域(第2倍音)
-     は唇共振比を下げ肺圧を上げないと発振が上ずる/不安定になるため、
-     奏者が低音域でアンブシュアを緩めて息を入れる操作に対応させている。
-     全運指×倍音2〜8×pp/mf/ffで実測校正した値(推定パラメータ)。 */
-  var lowReg = n<=2;
-  /* 第4倍音域は唇共振比を少し上げないと多重発振(非調和成分)が増える。
-     第6倍音以上は唇共振比と遅延係数を上げ/下げないと音程が平坦側に寄る */
-  var lipRatio = lowReg?0.82*0.88:n===3?0.76*0.96:n===4?0.76:n>=6?0.74:0.74*0.96;
-  var pLungMul = lowReg?2.0:1.25;
-  var valveKey=state.valves.map(function(v){return v?1:0;}).join("");
-  if(valveKey!==lastValveKey){ lastValveKey=valveKey; valveSeq++; }
+  var preset=lipPreset(n,dyn);
+  /* 唇の張りスライダー: 中央=プリセット、両端で共振が約±210¢ずれる */
+  var lipFreq=target*preset.ratio*Math.pow(2,(state.lip-0.5)*0.35);
+  /* 肺圧: 息の量スライダーが決める奏者パラメータ [Pa]。
+     音域が高いほど必要圧が上がる分は奏者の調整として含める。 */
+  var pLung=(1600+6800*Math.pow(dyn,1.35))*preset.pScale
+    *Math.min(1.35,Math.max(0.8,0.92+0.10*Math.log2(Math.max(60,target)/352)));
   return {
-    tube:{ f1:target/n, f0:target, refl:Math.min(0.97,inst.refl+muteFx[0]),
-           /* ベル反射・放射の校正: 参考演奏の倍音プロファイル
-              (H2≈0〜+4dB、H4≈-7〜-17dB、重心≈2.1×f0)に合わせ、
-              反射ローパスと放射ハイパスを従来より開いた */
-           bellFc:inst.bellFc*1.7*muteFx[1],
-           zc:2.0e7*Math.pow(3.66/mp.throat,2),
-           dfac:lowReg?1.46:n>=6?1.36:1.40,
-           modes:modes, micAngle:mic.angle, micDist:mic.dist,
-           bellR:(inst.geom&&inst.geom.bellR)||0.061,
-           tubeLen:c.tubeCm/100,
-           /* モーダル共鳴体の寄与は強奏ほど大きく(レジーム協力)、
-              共鳴圧の一部を唇へ帰還させてピークへ引き込む */
-           bodyGain:0.28+0.42*dyn, bodyFb:0.03, nlGain:1.35, radFc:950 },
+    tube:{ modes:physModes(c) },
     params:{
-      /* 唇共振は演奏音より少し下に置くのが金管の発振条件
-         (奏者が張力で音高に合わせ込む校正を含む推定値) */
-      lipFreq:target*(lipRatio+(state.lip-0.5)*0.10),
-      lipMass:0.00042*Math.pow(sc,0.7), lipQ:16,
-      h0:0.00012*Math.pow(sc,0.5)*(1-(state.lip-0.5)*0.3),
-      width:0.012*(mp.rim/16.3),
-      depth:Math.min(0.008,0.0032*Math.pow(target/350,0.6)),
-      bern:0.2, contactK:8, preload:0,
-      /* 面積-高さ指数は音程安定性との兼ね合いで1.0(比例)に校正。
-         息ノイズは弱奏で目立ちすぎないよう絞る */
-      areaQ:1.0,
-      noiseAmp:0.07+0.16*dyn,
-      pLung:(2200+1800*Math.log2(Math.max(1,target/175)))*(0.62+0.68*dyn)*pLungMul,
+      lipFreq:lipFreq, lipQ:6, mu:2.0,
+      b:0.008*(mp.rim/16.3), y0:preset.y0,
+      bern:0.6, chanLen:0.008, disp:-0.4,
+      pLung:pLung,
       oralVol:(3+9*state.oral)*1e-5,
-      /* 声道共鳴: 舌が上がる(o→i)とフォルマントが上がる */
-      oralF:450*Math.pow(2,state.oral*1.6),
-      vibCents:(state.demo&&state.demoVib!=null)?state.demoVib:state.vibCents,
+      tongueSeal:settings.tongueSeal,
+      tongueRelease:settings.tongueRelease/1000,
+      tongueFrontVol:settings.tonguePos*1e-5,
+      vibCents:state.vibCents,
       bendCents:state.bendCents,
       attackTau:state.tonguing?0.012:0.085,
       tonguing:state.tonguing,
-      valveSeq:valveSeq, tongueSeq:tongueSeq,
-      /* タンギング音符では管長・唇の追従を速くし、舌の解放と
-         音高変化が同時に来るようにする。スラーは緩やかに移る。 */
+      tongueSeq:tongueSeq,
+      /* 奏者パラメータの追従速度: タンギング音符は速く、スラーは緩やか */
       tau:state.portamento?0.14:(state.demo?(state.demoTongue?0.018:0.055):0.035) }
   };
 }
@@ -1790,13 +1711,10 @@ function ensurePhys(){
     physNode.port.onmessage=function(e){
       if(e.data&&e.data.type==="meter"){ physMeter=e.data; needsRender=true; } };
     physReady=true;
-    /* Worklet読み込み中に鳴らしていた加算合成フォールバックを必ず止める。
-       止めないと物理モデルと二重に鳴り、離しても鳴りっぱなしになる。 */
-    killAdditiveVoice(0.03);
     if(state.blowing) startVoice();
     else { sendPhys(); physGain.gain.setTargetAtTime(0,AC.currentTime,0.03); }
-  }).catch(function(e){ physFailed=true; if(window.console)console.warn("phys worklet unavailable",e&&e.message);
-    if(state.blowing&&!voice) startVoice(); });
+  }).catch(function(e){ physFailed=true;
+    if(window.console)console.warn("phys worklet unavailable",e&&e.message); });
 }
 /* 最終段リミッタ設定(検証スクリプトと共有)。通常レベルでは働かず、
    音量を上げたときの安全弁のみ。attackを速くしすぎると波形歪みになる。 */
@@ -1824,40 +1742,6 @@ function ensureAudio(){
   /* iframe埋め込み等では生成直後suspendedのことがある。ユーザー操作の中でresumeする */
   if(AC.state==="suspended") AC.resume();
 }
-/* 加算合成フォールバックを確実に止める（物理モデルと排他にする） */
-function killAdditiveVoice(fadeTau){
-  if(!voice||!AC) { voice=null; return; }
-  var v=voice; voice=null;
-  var t=AC.currentTime;
-  try{
-    v.amp.gain.cancelScheduledValues(t);
-    v.amp.gain.setTargetAtTime(0,t,fadeTau||0.045);
-  }catch(e){}
-  setTimeout(function(){
-    v.oscs.forEach(function(o){try{o.stop();}catch(e){}});
-    try{v.noise.stop();}catch(e){}
-    try{v.lfo.stop();}catch(e){}
-    try{v.lfoG.disconnect();}catch(e){}
-    try{v.amp.disconnect();}catch(e){}
-  },300);
-}
-function partialGain(k, freq){
-  var mp=MP_PRESETS[settings.mp], mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
-  var bright = 0.55 + state.dyn*0.9 + mp.bright + mic.bright + mute.bright
-             + (state.lip-0.5)*0.3 + (settings.bore-11.66)*0.5;
-  var roll = Math.exp(-k/(2.2+3.2*Math.max(0.15,bright)));
-  var formant = 1 + 0.7*Math.exp(-Math.pow((k*freq-1200)/700,2));
-  return roll*formant/Math.sqrt(k);
-}
-/* 物理モデルの出力ゲイン。モデル自体がダイナミクスで圧力を変えるため、
-   ここでは強弱にほぼ比例させず固定寄りにする(二重掛けでffだけ
-   クリップするのを防ぐ)。マイク距離・ミュートの音量差だけ反映。 */
-function physGainValue(dyn,mic,mute,freq){
-  /* 音域補正: 高音域ほど放射圧が大きくスパイク状になるため下げ、
-     低音域は持ち上げて、音ごとの音量差を均す */
-  var fc=freq?Math.max(0.45,Math.min(1.6,Math.pow(350/freq,0.65))):1;
-  return 0.8*(0.82+0.30*dyn)*mic.gain*Math.max(0.45,mute.gain)*fc;
-}
 function verbSendValue(mic){
   return Math.min(0.55,mic.verb*((master&&master.roomWet||0)/0.16));
 }
@@ -1865,91 +1749,29 @@ function startVoice(){
   ensureAudio();
   ensurePhys();
   if(physReady&&physNode){
-    killAdditiveVoice(0.03);
     sendPhys();
-    var mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
-    physGain.gain.setTargetAtTime(
-      physGainValue(state.dyn,mic,mute,computeNow().freq),AC.currentTime,0.03);
+    var mic=MIC_PRESETS[settings.mic];
+    physGain.gain.setTargetAtTime(1,AC.currentTime,0.03);
     master.verbSend.gain.setTargetAtTime(verbSendValue(mic),AC.currentTime,0.1);
-    return;
   }
-  if(voice) { updateVoice(true); return; }
-  var c = computeNow(), t = AC.currentTime;
-  var amp = AC.createGain(); amp.gain.value=0;
-  var filt = AC.createBiquadFilter(); filt.type="lowpass"; filt.Q.value=0.7;
-  var hp = AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=60;
-  var peak = AC.createBiquadFilter(); peak.type="peaking"; peak.Q.value=1.1;
-  amp.connect(hp); hp.connect(peak); peak.connect(filt);
-  filt.connect(master); filt.connect(master.verbSend);
-  var oscs=[], gains=[];
-  for(var k=1;k<=14;k++){
-    var o=AC.createOscillator(); o.type="sine";
-    o.frequency.value=c.freq*k;
-    var g=AC.createGain(); g.gain.value=partialGain(k,c.freq)*0.055;
-    o.connect(g); g.connect(amp); o.start();
-    oscs.push(o); gains.push(g);
-  }
-  var nlen=AC.sampleRate, nbuf=AC.createBuffer(1,nlen,AC.sampleRate), nd=nbuf.getChannelData(0);
-  for(var i=0;i<nlen;i++) nd[i]=Math.random()*2-1;
-  var noise=AC.createBufferSource(); noise.buffer=nbuf; noise.loop=true;
-  var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800; bp.Q.value=0.6;
-  var ng=AC.createGain(); ng.gain.value=0.012+state.dyn*0.02;
-  noise.connect(bp); bp.connect(ng); ng.connect(amp); noise.start();
-  var lfo=AC.createOscillator(); lfo.frequency.value=5.4;
-  var lfoG=AC.createGain(); lfoG.gain.value=0;
-  lfo.connect(lfoG); lfo.start();
-  oscs.forEach(function(o,k){ var dg=AC.createGain(); dg.gain.value=(k+1); lfoG.connect(dg); dg.connect(o.detune); });
-  voice={ amp:amp, filt:filt, hp:hp, peak:peak, oscs:oscs, gains:gains, noise:noise, ng:ng, lfo:lfo, lfoG:lfoG };
-  var atk = state.tonguing ? 0.014 : 0.18;
-  amp.gain.setValueAtTime(0,t);
-  amp.gain.linearRampToValueAtTime(voiceLevel()*(state.tonguing?1.12:1), t+atk);
-  if(state.tonguing) amp.gain.linearRampToValueAtTime(voiceLevel()*0.94, t+atk+0.06);
-  updateVoice(true);
-}
-function voiceLevel(){
-  var mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
-  return (0.16+state.dyn*0.42)*mic.gain*mute.gain;
+  /* AudioWorkletが使えない環境では物理シミュレーション自体が
+     実行できないため、代替の合成音は出さない */
 }
 function updateVoice(immediate){
   if(physReady&&physNode&&AC){
-    if(voice) killAdditiveVoice(0.03);
     sendPhys();
     if(state.blowing){
-      var mic2=MIC_PRESETS[settings.mic], mute2=MUTE_FX[settings.mute];
-      physGain.gain.setTargetAtTime(
-        physGainValue(state.dyn,mic2,mute2,computeNow().freq),AC.currentTime,0.05);
-      master.verbSend.gain.setTargetAtTime(verbSendValue(mic2),AC.currentTime,0.1);
+      var mic=MIC_PRESETS[settings.mic];
+      physGain.gain.setTargetAtTime(1,AC.currentTime,0.05);
+      master.verbSend.gain.setTargetAtTime(verbSendValue(mic),AC.currentTime,0.1);
     }
-    return;
   }
-  if(!voice||!AC) return;
-  var c=computeNow(), t=AC.currentTime;
-  var glide = state.portamento ? 0.14 : 0.035;
-  var detune = state.bendCents;
-  voice.oscs.forEach(function(o,k){
-    o.frequency.cancelScheduledValues(t);
-    o.frequency.setTargetAtTime(c.freq*(k+1), t, glide/3);
-    o.detune.setTargetAtTime(detune, t, 0.03);
-    voice.gains[k].gain.setTargetAtTime(partialGain(k+1,c.freq)*0.055, t, 0.05);
-  });
-  var mp=MP_PRESETS[settings.mp], mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
-  var bright = 0.55+state.dyn*0.9+mp.bright+mic.bright+mute.bright;
-  voice.filt.frequency.setTargetAtTime(clamp(c.freq*(3+7*Math.max(0.1,bright)),500,12000), t, 0.05);
-  voice.hp.frequency.setTargetAtTime(Math.max(60,mute.hp), t, 0.05);
-  voice.peak.frequency.setTargetAtTime(mute.peak||1200, t, 0.05);
-  voice.peak.gain.setTargetAtTime(mute.peak?7:0, t, 0.05);
-  voice.ng.gain.setTargetAtTime(0.01+state.dyn*0.025, t, 0.05);
-  voice.lfoG.gain.setTargetAtTime(state.vibCents, t, 0.1);
-  master.verbSend.gain.setTargetAtTime(verbSendValue(mic), t, 0.1);
-  if(state.blowing) voice.amp.gain.setTargetAtTime(voiceLevel(), t, 0.05);
 }
 function stopVoice(){
-  /* 物理モデルと加算合成の両方を必ず止める（片方だけ止めると鳴りっぱなしになる） */
   if(physNode&&AC){
     sendPhys(); /* gate=false が送られる */
     if(physGain) physGain.gain.setTargetAtTime(0,AC.currentTime,0.06);
   }
-  killAdditiveVoice(0.045);
 }
 
 /* ============ UI ============ */
@@ -2318,6 +2140,13 @@ function initSettings(){
       physNode=null; physReady=false; physFailed=false;
       if(state.blowing) startVoice(); } });
   on("slVib",function(e){ state.vibCents=+e.target.value; $("oVib").textContent=state.vibCents+"¢"; updateVoice(); });
+  on("slTonguePos",function(e){ settings.tonguePos=+e.target.value;
+    $("oTonguePos").textContent=settings.tonguePos+" cm³"; refresh(); });
+  on("slTongueSeal",function(e){ settings.tongueSeal=+e.target.value/100*0.5;
+    $("oTongueSeal").textContent=settings.tongueSeal<0.05?"しっかり":
+      settings.tongueSeal<0.2?"やや漏れる":"かなり漏れる"; refresh(); });
+  on("slTongueRel",function(e){ settings.tongueRelease=+e.target.value;
+    $("oTongueRel").textContent=settings.tongueRelease+" ms"; refresh(); });
   on("slVol",function(e){ settings.volume=+e.target.value/100;
     $("oVol").textContent=e.target.value+"%";
     if(master&&AC) master.gain.setTargetAtTime(masterGainValue(),AC.currentTime,0.03); });
@@ -2426,7 +2255,7 @@ function playDemo(name,btn){
     if(i>=demo.notes.length){ stopDemo(); return; }
     var n=demo.notes[i], idx=i; i++;
     try{
-      state.demoDyn=n[2]; state.demoVib=n[3]; state.demoTongue=!!n[4];
+      state.demoDyn=n[2]; state.demoTongue=!!n[4];
       if(n[4]&&idx>0) tongueSeq++; /* タンギングは舌で流量を遮断して解放する */
       setNote(n[0]);
       if(!state.blowing) setBlowing(true); else updateVoice();
