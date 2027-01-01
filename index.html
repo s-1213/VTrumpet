@@ -424,7 +424,9 @@ footer a{color:#8fe0d4}
     開放第3倍音ピークがA=442のF4に合うよう有効管長を一括校正している（チューニングスライド位置に相当）。
     唇パラメータ（µ<sub>l</sub>・y<sub>0</sub>・Q<sub>l</sub>・共振比/肺圧/静止開口の奏者プリセット・変位流量係数・
     縦方向結合係数）・壁損失・舌パラメータは推定。奏者プリセットは倍音×強弱ごとに、
-    全運指で発振と音程が合う範囲へ校正した初期値である。リードパイプ入口径・ベルフレア指数等の形状パラメータは、開放ピーク列が実測（Bilbao &amp; Chick 2013）に近づく範囲で校正した推定値。第2倍音は1自由度横方向モデルではregimeが高次モードに引かれて上ずっていたため、
+    全運指で発振と音程が合う範囲へ校正した初期値である（第9・10・12・16倍音を含む。
+    第6倍音は運指別の校正も含む）。デモ演奏では実物の奏者同様、拍の前に舌を閉じて
+    その間にバルブと構えを次の音へ移し、拍で解放する軌道でパラメータを動かす。リードパイプ入口径・ベルフレア指数等の形状パラメータは、開放ピーク列が実測（Bilbao &amp; Chick 2013）に近づく範囲で校正した推定値。第2倍音は1自由度横方向モデルではregimeが高次モードに引かれて上ずっていたため、
     縦方向運動を含む二方向モデルへ拡張した。弱奏・中強度では音程が合う条件が増えたが、
     強奏の第2倍音は依然として約+200¢上ずる既知の限界がある。
     定式化の出典: Adachi &amp; Sato JASA 1995/1996（二方向唇モデル）、Vergez &amp; Rodet 1997/2001
@@ -1418,7 +1420,10 @@ function createPHYS(){
     p.attackTau+=(pT.attackTau-p.attackTau)*kf;
     /* 管係数を目標へ補間(約25ms)。バルブ操作で管長が変わる
        過渡として物理的にも妥当な時間スケール */
-    var kt=1-Math.exp(-dt*this.os/0.025);
+    var tubeTau=pT.tubeTau||0.025;
+    if(this._ktTau!==tubeTau){this._ktTau=tubeTau;
+      this._kt=1-Math.exp(-dt*this.os/tubeTau);}
+    var kt=this._kt;
     for(var ci=0;ci<this.nModes;ci++){
       this.mR[ci]+=(this.tR[ci]-this.mR[ci])*kt;
       this.mC[ci]+=(this.tC[ci]-this.mC[ci])*kt;
@@ -1790,13 +1795,25 @@ var LIP_PRESET={
   2:{r:[0.637,0.63,0.70],p:[0.675,0.27,0.578],y:[0.03,0.03,0.18]},
   3:{r:[0.637,0.637,0.612],p:[0.78,0.27,0.383],y:[0.03,0.03,0.03]},
   4:{r:[0.735,0.686,0.65],p:[0.27,0.383,0.405],y:[0.03,0.03,0.03]},
-  5:{r:[0.698,0.686,0.672],p:[1.06,0.795,0.51],y:[0.03,0.18,0.18]},
-  6:{r:[0.80,0.72,0.675],p:[0.54,0.54,0.54],y:[0.03,0.03,0.03]},
+  5:{r:[0.698,0.70,0.69],p:[1.06,0.65,0.57],y:[0.03,0.10,0.12]},
+  6:{r:[0.80,0.725,0.725],p:[0.54,1.00,0.60],y:[0.03,0.10,0.10]},
   7:{r:[0.90,0.918,0.918],p:[0.741,1.19,0.645],y:[0.03,0.18,0.18]},
-  8:{r:[0.90,0.952,0.918],p:[0.78,0.938,0.90],y:[0.03,0.18,0.18]}
+  8:{r:[0.90,0.952,0.918],p:[0.78,0.938,0.90],y:[0.03,0.18,0.18]},
+  /* 第9倍音以上も奏者の構えとして校正する。以前は第8倍音の
+     プリセットを流用していたため、デモの高音が大きく上ずったり
+     別regimeに入ったりしていた */
+  9:{r:[0.75,0.75,0.75],p:[1.04,1.04,1.04],y:[0.03,0.03,0.03]},
+  10:{r:[0.72,0.72,0.72],p:[0.50,0.50,0.50],y:[0.03,0.03,0.03]},
+  12:{r:[0.76,0.76,0.77],p:[0.40,0.40,0.45],y:[0.03,0.03,0.03]},
+  16:{r:[0.94,0.94,0.94],p:[0.90,0.90,0.90],y:[0.03,0.03,0.03]}
 };
 function lipPreset(n,dyn){
-  var pr=LIP_PRESET[Math.min(8,Math.max(1,n))]||LIP_PRESET[8];
+  var pr=LIP_PRESET[n];
+  if(!pr){ /* 表にない倍音は最も近い校正済み倍音の構えを使う */
+    var ks=Object.keys(LIP_PRESET).map(Number),best=ks[0];
+    ks.forEach(function(k){ if(Math.abs(k-n)<Math.abs(best-n))best=k; });
+    pr=LIP_PRESET[best];
+  }
   var x=clamp(dyn,0,1)*2, i=Math.min(1,Math.floor(x)), t=x-i;
   function ip(a){return a[i]+(a[i+1]-a[i])*t;}
   return {ratio:ip(pr.r),pScale:ip(pr.p),y0:ip(pr.y)/1000};
@@ -1806,8 +1823,15 @@ function physParams(){
   var c=computeNow(), mp=MP_PRESETS[settings.mp];
   var target=c.freq, n=Math.max(1,state.harmonic);
   var preset=lipPreset(n,dyn);
+  /* 第6倍音は管長（運指）で最適な構えがずれるため、奏者が音ごとに
+     調整する分として運指別の校正を掛ける */
+  var semiAdj=1;
+  if(n===6){
+    var semi=(state.valves[0]?2:0)+(state.valves[1]?1:0)+(state.valves[2]?3:0);
+    semiAdj=semi===0?1.025:(semi>=5?0.94:(semi>=3?0.97:1));
+  }
   /* 唇の張りスライダー: 中央=プリセット、両端で共振が約±210¢ずれる */
-  var lipFreq=target*preset.ratio*Math.pow(2,(state.lip-0.5)*0.35);
+  var lipFreq=target*preset.ratio*semiAdj*Math.pow(2,(state.lip-0.5)*0.35);
   /* 肺圧: 息の量スライダーが決める奏者パラメータ [Pa]。
      音域が高いほど必要圧が上がる分は奏者の調整として含める。 */
   var pLung=(1600+6800*Math.pow(dyn,1.35))*preset.pScale
@@ -1828,8 +1852,11 @@ function physParams(){
       attackTau:state.tonguing?0.012:0.085,
       tonguing:state.tonguing,
       tongueSeq:tongueSeq,
-      /* 奏者パラメータの追従速度: タンギング音符は速く、スラーは緩やか */
-      tau:state.portamento?0.14:(state.demo?(state.demoTongue?0.018:0.055):0.035) }
+      /* 奏者パラメータの追従速度: 実物の構え変化は数十msで完了する。
+         追従が遅いと移行中に別regimeを横切って音が崩れるため、
+         デモではタンギング8ms・スラー12ms、管係数も10msで追従させる */
+      tau:state.portamento?0.14:(state.demo?(state.demoTongue?0.008:0.012):0.035),
+      tubeTau:state.demo?0.01:0.025 }
   };
 }
 function applyRoom(){
@@ -2411,20 +2438,32 @@ function playDemo(name,btn){
   var demo=DEMOS[name], i=0, beat=60000/demo.tempo;
   state.demo=true; demoName=name; btn.classList.add("playing");
   ensureAudio(); ensurePhys();
+  function applyNote(idx){
+    var n=demo.notes[idx];
+    state.demoDyn=n[2]; state.demoTongue=!!n[4];
+    if(n[4]&&idx>0) tongueSeq++; /* タンギングは舌で流量を遮断して解放する */
+    setNote(n[0]);
+    if(!state.blowing) setBlowing(true); else updateVoice();
+  }
   (function step(){
     if(!state.demo||demoName!==name) return;
     if(i>=demo.notes.length){ stopDemo(); return; }
-    var n=demo.notes[i], idx=i; i++;
-    try{
-      state.demoDyn=n[2]; state.demoTongue=!!n[4];
-      if(n[4]&&idx>0) tongueSeq++; /* タンギングは舌で流量を遮断して解放する */
-      setNote(n[0]);
-      if(!state.blowing) setBlowing(true); else updateVoice();
-    }catch(e){ if(window.console)console.warn("demo step",e&&e.message); }
+    var idx=i; i++;
+    try{ applyNote(idx); }
+    catch(e){ if(window.console)console.warn("demo step",e&&e.message); }
+    var n=demo.notes[idx];
     /* 終わり2音は少し伸ばす(リタルダンド)。拍の微小な揺れも付ける */
     var stretch=idx>=demo.notes.length-2?1.25:1;
     var jitter=((idx*37)%11-5)*1.6;
-    demoTimer=setTimeout(step,n[1]*beat*stretch+jitter);
+    var dur=n[1]*beat*stretch+jitter;
+    /* 次の音への構え準備: 実物の奏者は拍の前に舌を閉じ、その間に
+       バルブとアンブシュアを次の音へ移して拍で解放する。スラーでも
+       バルブと構えの移行は拍の少し前から始まる。切替を拍ちょうどに
+       行うと移行中の別regimeが長く鳴って「演奏が崩れる」ため、
+       次音の適用をタンギング35ms・スラー20ms前倒しする */
+    var next=demo.notes[idx+1];
+    var early=next?(next[4]?35:20):0;
+    demoTimer=setTimeout(step,Math.max(30,dur-early));
   })();
 }
 function initDemo(){
