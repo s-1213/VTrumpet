@@ -1,371 +1,416 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<link rel="icon" href="data:,">
-<title>VTrumpet</title>
+<title>VTrumpet — バーチャルトランペット</title>
+<meta name="description" content="B♭トランペットの運指・倍音・アンブシュアを物理的に理解するための学習ツール">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <style>
-  *{box-sizing:border-box}
-  :root{
-    --desk:#2b2019; --desk2:#241a13; --paper:#f3ead6; --paper2:#ece0c6;
-    --ink:#2e241a; --ink-soft:#6b5a44; --brass:#b8862b; --brass-hi:#d9ab45;
-    --brass-deep:#8a641c; --patina:#2e6f6a; --rose:#b96a5e; --red:#8c3b2e;
-    --line:#cbbd9c;
-  }
-  html{background:var(--desk2)}
-  body{
-    margin:0; color:var(--paper);
-    font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
-    background:var(--desk);
-  }
-  [hidden]{display:none!important}
-  .wrap{max-width:1260px;margin:0 auto;padding:10px 14px 12px}
-  /* ---- header / tabs ---- */
-  header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 2px 10px}
-  header h1{font-family:"Shippori Mincho B1",serif;font-size:23px;margin:0;letter-spacing:.04em}
-  header h1 .bb{color:var(--brass-hi)}
-  header .keys{font-size:12px;color:#cdbfa4;margin-left:auto}
-  header .keys b{color:var(--paper);font-weight:700}
-  .tabs{display:flex;gap:6px}
-  .tabs button{
-    min-height:38px;padding:0 16px;border:1.5px solid var(--brass-deep);border-radius:3px;
-    background:transparent;color:#e8dcc0;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;
-  }
-  .tabs button[aria-selected="true"]{background:var(--brass);color:#fff6dd}
-  /* ---- dashboard ---- */
-  .dash{display:grid;grid-template-columns:282px 1fr;gap:10px;align-items:stretch}
-  .paper{
-    background:var(--paper);color:var(--ink);border-radius:3px;
-    box-shadow:0 3px 10px rgba(0,0,0,.45);padding:12px 14px;
-  }
-  .paper h2{
-    font-family:"Shippori Mincho B1",serif;font-size:15px;margin:0 0 8px;
-    border-bottom:1px solid var(--line);padding-bottom:5px;letter-spacing:.06em;
-    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
-  }
-  .paper h2 .sub{font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;color:var(--ink-soft);letter-spacing:0}
-  svg{display:block;width:100%}
-  .svg-lab{font-size:12px;fill:var(--ink-soft);font-family:"Zen Kaku Gothic New",sans-serif}
-  .svg-lab-b{font-size:12.5px;fill:var(--ink);font-weight:700;font-family:"Zen Kaku Gothic New",sans-serif}
-  .note{font-size:11.5px;color:var(--ink-soft);margin:8px 0 0;line-height:1.55}
-  /* note panel */
-  #staff{height:88px}
-  .readout{display:flex;gap:14px;align-items:flex-start;margin:2px 0 10px}
-  .readout .big{font-family:"Shippori Mincho B1",serif;font-size:34px;font-weight:800;line-height:1.05;white-space:nowrap}
-  .readout .big small{display:block;font-size:11px;color:var(--ink-soft);font-weight:600}
-  .readout dl{margin:0;display:grid;grid-template-columns:auto auto;gap:1px 10px;font-size:12.5px}
-  .readout dt{color:var(--ink-soft)}
-  .readout dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
-  .cents-flat{color:var(--patina)} .cents-sharp{color:var(--red)}
-  .hstrip{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;flex:1;min-width:0}
-  .hcell{
-    display:flex;flex-direction:column;align-items:center;gap:0;border:1.5px solid var(--line);background:transparent;
-    border-radius:3px;cursor:pointer;padding:3px 2px;color:var(--ink);font-family:inherit;
-    text-align:center;min-height:44px;min-width:0;
-  }
-  .hcell .n{font-size:10px;color:var(--ink-soft);white-space:nowrap}
-  .hcell .nm{font-family:"Shippori Mincho B1",serif;font-size:15px;font-weight:800;line-height:1.15;white-space:nowrap}
-  .hcell .c{font-size:10px;font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap}
-  .hcell[aria-pressed="true"]{border-color:var(--brass-deep);background:var(--paper2);box-shadow:inset 0 0 0 1.5px var(--brass-deep)}
-  /* viz panel — 暗い地に解剖図が浮かぶ */
-  .emb-panel{background:#3a171d;color:#f0e2d2}
-  .emb-panel h2{border-bottom-color:rgba(240,226,210,.25)}
-  .emb-panel h2 .sub,.emb-panel .note{color:#c9a893}
-  .emb-panel .svg-lab{fill:#d8bda6}
-  .emb-panel .svg-lab-b{fill:#f0e2d2}
-  .emb-panel .tube-head{border-top-color:rgba(240,226,210,.25)}
-  .emb-panel .tube-head .sub{color:#c9a893}
-  .emb-row{display:flex;gap:8px;align-items:flex-start}
-  .emb-row figure{margin:0;min-width:0}
-  .emb-row .fig-side{flex:1.58}
-  .emb-row .fig-front{flex:1}
-  .emb-row figcaption{text-align:center;font-size:11.5px;color:#c9a893;margin-top:1px}
-  .mini-btn{border:1.2px solid #c98a72;background:transparent;border-radius:3px;
-    color:#f0e2d2;font-family:inherit;font-size:11px;font-weight:700;padding:2px 8px;cursor:pointer;min-height:26px}
-  .mini-btn[aria-pressed="true"]{background:var(--brass);color:#fff6dd}
-  #muscleInfo{display:block;min-height:15px;font-size:11px;color:#f0e2d2}
-  #emb,#front{height:306px}
-  .emb-readout{
-    display:flex;flex-wrap:wrap;gap:6px 34px;align-items:baseline;
-    border-top:1px solid rgba(240,226,210,.25);margin-top:8px;padding-top:8px;
-  }
-  .emb-readout .ro{display:flex;align-items:baseline;gap:10px}
-  .emb-readout .ro .lab{font-size:13px;color:#e6d3bd}
-  .emb-readout .ro .num{font-size:27px;font-weight:700;color:#8fe0d4;font-variant-numeric:tabular-nums;line-height:1}
-  .emb-readout .ro .num small{font-size:13px;font-weight:500}
-  .emb-readout .est{font-size:11px;color:#c9a893;margin-left:auto}
-  .lab-short,.only-mobile{display:none}
-  .tube-head{
-    font-family:"Shippori Mincho B1",serif;font-size:15px;letter-spacing:.06em;
-    border-top:1px solid var(--line);margin-top:8px;padding-top:7px;
-    display:flex;justify-content:space-between;align-items:baseline;
-  }
-  .tube-head .sub{font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;color:var(--ink-soft)}
-  #tube{height:162px}
-  #tuneNote{margin-top:2px;min-height:18px}
-  /* gauge panel */
-  .gauges{display:grid;grid-template-columns:1fr 1fr;gap:11px 16px;margin-top:4px}
-  .gauge .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--ink-soft)}
-  .gauge .val{font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
-  .gauge .val small{font-size:11px;color:var(--ink-soft);font-weight:500}
-  .bar{height:8px;background:var(--paper2);border:1px solid var(--line);border-radius:2px;margin-top:3px;overflow:hidden}
-  .bar i{display:block;height:100%;background:var(--brass);width:0}
-  .bar.patina i{background:var(--patina)}
-  .dyn{display:flex;align-items:center;gap:10px;margin-top:13px;font-size:13px}
-  .dyn output{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:16px;min-width:30px;text-align:right}
-  input[type=range]{flex:1;accent-color:var(--brass-deep);min-height:36px;min-width:0}
-  .seg{display:flex;border:1.5px solid var(--brass-deep);border-radius:3px;overflow:hidden;margin-top:10px}
-  .seg button{
-    flex:1;border:none;background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;
-    font-size:13px;font-weight:700;padding:0 8px;min-height:42px;
-  }
-  .seg button[aria-pressed="true"]{background:var(--brass);color:#fff6dd}
-  /* ---- bottom control bar ---- */
-  .bottombar{
-    display:flex;align-items:center;gap:14px;margin-top:10px;padding:9px 14px;
-  }
-  .pistons{display:flex;gap:16px}
-  .piston{
-    border:none;background:none;cursor:pointer;padding:0;
-    display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);
-    font-family:inherit;-webkit-tap-highlight-color:transparent;
-  }
-  .piston .cap{
-    width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
-    background:var(--brass-hi);border:3px solid var(--brass-deep);
-    font-family:"Shippori Mincho B1",serif;font-size:21px;font-weight:800;color:#3d2c0d;
-    box-shadow:inset 0 0 0 5px #e6c877, inset 0 0 0 7px var(--brass);
-    transition:transform .06s ease, background .06s ease;
-  }
-  .piston .stem{width:9px;height:9px;background:var(--brass-deep);transition:height .06s ease}
-  .piston .key{font-size:10.5px;color:var(--ink-soft)}
-  .piston[aria-pressed="true"] .cap{background:var(--brass);transform:translateY(7px);color:#fff6dd}
-  .piston[aria-pressed="true"] .stem{height:3px}
-  .blow{
-    flex:0 0 190px;min-height:62px;border:none;border-radius:3px;cursor:pointer;
-    background:var(--red);color:#fdf3e3;font-family:"Shippori Mincho B1",serif;
-    font-size:20px;font-weight:800;letter-spacing:.14em;touch-action:none;
-    -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
-  }
-  .blow.blowing{background:#6e2b20}
-  .blow small{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;font-weight:500;letter-spacing:.02em;opacity:.85}
-  button:focus-visible{outline:3px solid var(--patina);outline-offset:2px}
-  /* ---- chart: 音名とドット図だけ。大きいドット=通常運指、小さいドット=代え指 ---- */
-  .chart-legend{font-size:11.5px;color:var(--ink-soft);margin:0 0 10px}
-  .cgroup{margin-bottom:14px}
-  .cgroup:last-child{margin-bottom:2px}
-  .cgroup-lab{
-    font-family:"Shippori Mincho B1",serif;font-size:13px;font-weight:800;letter-spacing:.05em;
-    color:var(--ink-soft);border-bottom:1px solid var(--line);padding-bottom:3px;margin-bottom:7px;
-  }
-  .cgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:7px}
-  .ccell{
-    border:1.5px solid var(--line);border-radius:3px;padding:5px 3px 4px;
-    display:flex;flex-direction:column;align-items:stretch;min-width:0;
-  }
-  .ccell.cur{border-color:var(--brass-deep);background:var(--paper2);box-shadow:inset 0 0 0 1.5px var(--brass-deep)}
-  .fmain,.falt{
-    border:none;background:transparent;cursor:pointer;color:var(--ink);font-family:inherit;
-    display:flex;flex-direction:column;align-items:center;border-radius:3px;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .fmain{gap:4px;padding:2px 0 5px;min-height:52px;justify-content:center}
-  .fmain .nm{font-family:"Shippori Mincho B1",serif;font-size:17px;font-weight:800;line-height:1.1;white-space:nowrap}
-  .ccell.cur .fmain .nm{color:var(--brass-deep)}
-  .alts{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 7px;border-top:1px dotted var(--line);padding-top:3px}
-  .alts:empty{border-top:none;padding-top:0}
-  .falt{padding:4px 2px;min-height:25px;justify-content:center}
-  .fmain:active,.falt:active{background:var(--paper2)}
-  .fmain.sel .dots i,.falt.sel .dots i{border-color:var(--red)}
-  .fmain.sel .dots i.on,.falt.sel .dots i.on{background:var(--red)}
-  .dots{display:inline-flex;gap:5px;vertical-align:middle}
-  .dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass-deep);display:block}
-  .dots i.on{background:var(--brass)}
-  .falt .dots{gap:3px}
-  .falt .dots i{width:9px;height:9px;border-width:1.5px}
-  @media (min-width:1101px){
-    /* 半音の列をオクターブ間で揃える（F♯3はF♯の列から） */
-    .cgrid.offset .ccell:first-child{grid-column-start:7}
-  }
-  @media (max-width:1100px){
-    .cgrid{grid-template-columns:repeat(6,1fr)}
-  }
-  footer{font-size:11px;color:#a89274;margin:9px 2px 0;line-height:1.6}
-  .paper h2.harm-head{display:none}
-  /* ---- mobile ---- */
-  @media (max-width:900px){
-    .wrap{padding:8px 10px calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    header{position:sticky;top:0;z-index:5;background:var(--desk);padding:6px 0 8px;margin-bottom:8px}
-    header h1{font-size:19px}
-    header .keys{display:none}
-    .tabs{margin-left:auto}
-    .tabs button{min-height:40px;padding:0 12px;font-size:13.5px}
-    .dash{grid-template-columns:1fr;gap:8px}
-    .paper{padding:10px 12px}
-    #staff{height:72px}
-    .readout{margin-bottom:8px}
-    .readout .big{font-size:29px}
-    .hstrip{gap:3px}
-    .hcell{padding:4px 0;min-height:48px}
-    .hcell .n{font-size:9px;letter-spacing:-.03em}
-    .hcell .nm{font-size:13px}
-    .hcell .c{font-size:9px}
-    .blow{flex:1}
-    /* 断面／正面はモバイルでも横並び（同時に見られる構成を維持） */
-    .emb-panel{padding:10px 8px}
-    .emb-row{flex-direction:row;gap:6px}
-    .emb-row .fig-side{flex:1.25}
-    .emb-row .fig-front{flex:1}
-    #emb{height:auto;aspect-ratio:560/340}
-    #front{height:auto;aspect-ratio:340/350}
-    .emb-row figure{display:flex;flex-direction:column}
-    .emb-row figcaption{font-size:11px;white-space:nowrap;margin-top:auto;padding-top:2px}
-    #muscleInfo{min-height:0;white-space:normal}
-    .emb-readout{flex-wrap:nowrap;gap:0 12px;margin-top:6px;padding-top:7px}
-    .emb-readout .ro{gap:5px}
-    .emb-readout .ro .lab{font-size:11.5px;white-space:nowrap}
-    .emb-readout .ro .num{font-size:19px;white-space:nowrap}
-    .emb-readout .est{display:none}
-    .lab-full{display:none}
-    .lab-short{display:inline}
-    .only-mobile{display:inline}
-    #tube{height:128px}
-    .gauges{gap:10px 14px}
-    .paper h2.harm-head{display:flex;margin-top:10px}
-    #harmSlotMobile .hstrip{margin-bottom:12px}
-    .bottombar{
-      position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;border-radius:0;
-      gap:12px;padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    }
-    .pistons{gap:10px}
-    .piston .cap{width:52px;height:52px;font-size:19px}
-    .piston .key{display:none}
-    .blow{min-height:58px;font-size:18px}
-    .cgrid{gap:5px}
-    .ccell{padding:4px 1px 3px}
-    .fmain{min-height:48px;gap:3px;padding-bottom:4px}
-    .fmain .nm{font-size:15px}
-    .dots{gap:4px}
-    .dots i{width:13px;height:13px}
-    .falt{padding:4px 3px;min-height:25px}
-    .falt .dots{gap:3px}
-    .falt .dots i{width:9px;height:9px}
-  }
-  @media (prefers-reduced-motion:reduce){
-    .bar i,.piston .cap,.piston .stem{transition:none}
-  }
+:root{
+  --bg:#241a13; --panel:#2e2118; --panel2:#38281c; --paper:#f3e9d7; --paper2:#e9dbc2;
+  --ink:#2e241a; --ink-soft:#6f5b45; --cream:#f0e2d2; --cream-dim:#c9a893;
+  --brass:#c99a35; --brass-deep:#8a641c; --patina:#2e7f76; --red:#b3402e; --line:#d8c6a4;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--cream);
+  font-family:"Zen Kaku Gothic New",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1280px;margin:0 auto;padding:10px 14px 40px}
+h1{font-family:"Shippori Mincho B1",serif;font-size:26px;margin:6px 0 2px;letter-spacing:.04em}
+h1 .sub{font-size:12px;color:var(--cream-dim);font-family:"Zen Kaku Gothic New",sans-serif;margin-left:10px;letter-spacing:0}
+.guide{font-size:12.5px;color:var(--cream-dim);margin:0 0 10px;line-height:1.7}
+.guide b{color:var(--cream)} .guide .concert{color:#8fe0d4;font-weight:700}
+section{margin-top:14px}
+.sec-head{font-family:"Shippori Mincho B1",serif;font-size:19px;margin:0 0 8px;
+  border-bottom:1px solid rgba(240,226,210,.25);padding-bottom:5px}
+.sec-head .sub{font-size:11.5px;color:var(--cream-dim);font-family:"Zen Kaku Gothic New",sans-serif;margin-left:8px}
+.dash{display:grid;grid-template-columns:300px 1fr;gap:10px;align-items:stretch}
+.paper{background:var(--paper);color:var(--ink);border-radius:6px;padding:12px 14px}
+.paper h2{font-family:"Shippori Mincho B1",serif;font-size:16px;margin:0 0 8px;
+  border-bottom:1px solid var(--line);padding-bottom:5px}
+.paper h2 .sub{font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;color:var(--ink-soft)}
+.svg-lab{font-size:12px;fill:var(--ink-soft);font-family:"Zen Kaku Gothic New",sans-serif}
+#staff{width:100%;height:88px;display:block}
+.readout{display:flex;gap:14px;align-items:flex-start;margin:2px 0 8px}
+.readout .big{font-family:"Shippori Mincho B1",serif;font-size:34px;font-weight:800;line-height:1.05;white-space:nowrap}
+.readout .big small{display:block;font-size:11px;color:var(--ink-soft);font-weight:600}
+.readout dl{margin:0;display:grid;grid-template-columns:auto auto;gap:1px 10px;font-size:12.5px}
+.readout dt{color:var(--ink-soft)}
+.readout dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
+.cents-flat{color:var(--patina)} .cents-sharp{color:var(--red)}
+.note{font-size:11.5px;color:var(--ink-soft);margin:8px 0 0;line-height:1.55}
+.dark .note{color:var(--cream-dim)}
+.controls{display:flex;gap:8px;align-items:stretch;margin-top:10px}
+.pistons{display:flex;gap:6px}
+.piston{width:56px;border:1.5px solid var(--brass-deep);background:linear-gradient(#e8c877,#c99a35);
+  border-radius:6px 6px 3px 3px;cursor:pointer;padding:6px 0 4px;color:#3a2a10;
+  font-family:inherit;transition:transform .07s var(--ease-out),filter .07s}
+.piston .cap{display:block;font-family:"Shippori Mincho B1",serif;font-size:19px;font-weight:800;line-height:1}
+.piston .stem{display:block;width:8px;height:16px;margin:3px auto;background:#8a641c;border-radius:2px;transition:height .07s var(--ease-out)}
+.piston .key{display:block;font-size:10px}
+.piston[aria-pressed="true"]{transform:translateY(4px);filter:brightness(.82)}
+.piston[aria-pressed="true"] .stem{height:7px}
+.blow{flex:1;border:1.5px solid var(--brass-deep);background:var(--brass);color:#fff6dd;
+  border-radius:6px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;touch-action:none;user-select:none;-webkit-user-select:none}
+.blow small{display:block;font-size:10.5px;font-weight:500}
+.blow.on{background:var(--red)}
+.seg{display:flex;gap:6px;margin-top:8px}
+.seg button{flex:1;padding:7px 0;border:1.5px solid var(--line);background:transparent;border-radius:5px;
+  cursor:pointer;font-family:inherit;font-size:13px;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--brass);color:#fff6dd;border-color:var(--brass-deep)}
+.harm-head{font-size:13px;margin:12px 0 5px;font-weight:700}
+.harm-head .sub{font-size:11px;color:var(--ink-soft);font-weight:500}
+.hstrip{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.hcell{border:1.2px solid var(--line);background:transparent;border-radius:5px;cursor:pointer;
+  padding:4px 1px;font-family:inherit;color:var(--ink);min-width:0}
+.hcell .n{display:block;font-size:9.5px;color:var(--ink-soft);white-space:nowrap}
+.hcell .nm{display:block;font-family:"Shippori Mincho B1",serif;font-size:14.5px;font-weight:800;line-height:1.15;white-space:nowrap}
+.hcell .c{display:block;font-size:9.5px;font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap}
+.hcell[aria-pressed="true"]{border-color:var(--brass-deep);background:var(--paper2);box-shadow:inset 0 0 0 1.5px var(--brass-deep)}
+.sliders{margin-top:10px;display:grid;gap:9px}
+.slider label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-soft)}
+.slider output{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.slider input{width:100%;accent-color:var(--brass-deep);margin:2px 0 0}
+.emb-panel{background:#3a171d;color:var(--cream);border-radius:6px;padding:12px 14px}
+.emb-panel h2{font-family:"Shippori Mincho B1",serif;font-size:16px;margin:0 0 8px;
+  border-bottom:1px solid rgba(240,226,210,.25);padding-bottom:5px}
+.emb-panel h2 .sub{font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;color:var(--cream-dim)}
+.emb-row{display:flex;gap:8px;align-items:flex-start}
+.emb-row figure{margin:0;min-width:0}
+.emb-row .fig-side{flex:1.58}.emb-row .fig-front{flex:1}
+.emb-row figcaption{text-align:center;font-size:11.5px;color:var(--cream-dim);margin-top:1px}
+.mini-btn{border:1.2px solid #c98a72;background:transparent;border-radius:3px;color:var(--cream);
+  font-size:11px;padding:2px 8px;cursor:pointer;font-family:inherit}
+.mini-btn[aria-pressed="true"]{background:var(--brass);color:#fff6dd}
+#muscleInfo{display:block;min-height:15px;font-size:11px;color:var(--cream)}
+#emb,#front{width:100%;height:306px;display:block}
+.emb-readout{display:flex;gap:26px;flex-wrap:wrap;align-items:baseline;margin-top:6px;
+  border-top:1px solid rgba(240,226,210,.25);padding-top:8px}
+.emb-readout .ro{display:flex;align-items:baseline;gap:10px}
+.emb-readout .lab{font-size:13px;color:#e6d3bd}
+.emb-readout .num{font-size:27px;font-weight:700;color:#8fe0d4;font-variant-numeric:tabular-nums;line-height:1}
+.emb-readout .num small{font-size:13px;font-weight:500}
+.emb-readout .est{font-size:11px;color:var(--cream-dim);margin-left:auto}
+#view3d{position:relative;background:radial-gradient(ellipse at 50% 38%,#4a3421,#2a1d12 72%);
+  border-radius:6px;height:440px;overflow:hidden;touch-action:none}
+#view3d canvas{display:block}
+.view3d-ui{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.view3d-ui .hint{font-size:11.5px;color:var(--cream-dim);margin-right:auto}
+.chip-btn{border:1.2px solid rgba(240,226,210,.5);background:rgba(36,26,19,.72);color:var(--cream);
+  border-radius:20px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:12.5px}
+.chip-btn[aria-pressed="true"]{background:var(--brass);color:#fff6dd;border-color:var(--brass-deep)}
+#partsBar{display:none;position:absolute;top:10px;left:10px;gap:6px;flex-wrap:wrap;max-width:92%}
+#view3d.kansho #partsBar{display:flex}
+#view3d:fullscreen{height:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 18px}
+.set-item label{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:3px}
+.set-item select,.set-item input[type=number]{width:100%;padding:7px;border:1.2px solid var(--line);
+  border-radius:5px;background:#fffaf0;font-family:inherit;font-size:13.5px;color:var(--ink)}
+.set-item input[type=range]{width:100%;accent-color:var(--brass-deep)}
+.set-item .val{font-size:11.5px;color:var(--ink-soft)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--ink-soft);font-size:12px;white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:10.5px;border:1px solid var(--brass-deep);color:var(--brass-deep);
+  border-radius:3px;padding:0 5px;white-space:nowrap}
+.tag.est{border-color:var(--patina);color:var(--patina)}
+.demo-btns{display:flex;gap:8px;flex-wrap:wrap}
+.demo-btn{border:1.5px solid var(--brass-deep);background:transparent;color:var(--ink);
+  border-radius:6px;padding:10px 16px;cursor:pointer;font-family:inherit;font-size:14px}
+.demo-btn.playing{background:var(--red);color:#fff;border-color:var(--red)}
+.cgroup{margin-bottom:12px}
+.cgroup-lab{font-size:12px;color:var(--cream-dim);margin-bottom:4px;font-weight:700}
+.cgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+.cgrid.offset{grid-template-columns:repeat(12,1fr)}
+.cgrid.offset .ccell:first-child{grid-column:7}
+.ccell{background:var(--panel);border:1px solid rgba(240,226,210,.16);border-radius:5px;padding:5px 2px;text-align:center}
+.ccell.cur{border-color:var(--brass);box-shadow:inset 0 0 0 1.5px var(--brass)}
+.fmain,.falt{display:block;width:100%;background:none;border:none;cursor:pointer;color:var(--cream);font-family:inherit;padding:2px 0}
+.fmain .nm{display:block;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:15px}
+.dots{display:inline-flex;gap:3px;vertical-align:middle}
+.dots i{width:11px;height:11px;border-radius:50%;border:1.6px solid var(--brass);display:block}
+.dots i.on{background:var(--brass)}
+.falt .dots i{width:7px;height:7px;border-width:1.2px}
+.alts{display:flex;flex-direction:column;gap:1px;margin-top:3px}
+.fmain.sel .dots i.on,.falt.sel .dots i.on{background:var(--red);border-color:var(--red)}
+.legend{font-size:11.5px;color:var(--cream-dim);margin:0 0 8px}
+footer{margin-top:22px;font-size:12px;color:var(--cream-dim);line-height:1.8}
+footer a{color:#8fe0d4}
+:focus-visible{outline:2px solid #8fe0d4;outline-offset:2px}
+@media (max-width:900px){
+  .dash{grid-template-columns:1fr}
+  .grid2{grid-template-columns:1fr}
+  #emb,#front{height:auto;aspect-ratio:560/340}
+  #front{aspect-ratio:340/350}
+  .emb-readout{gap:14px}.emb-readout .num{font-size:21px}
+  .emb-readout .est{margin-left:0}
+  #view3d{height:330px}
+  .cgrid{grid-template-columns:repeat(6,1fr)}
+  .cgrid.offset{grid-template-columns:repeat(6,1fr)}
+  .cgrid.offset .ccell:first-child{grid-column:1}
+  .hstrip{grid-template-columns:repeat(4,1fr)}
+  table{font-size:12px} th,td{padding:5px 5px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.piston{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>VTrumpet <span class="bb">B♭管</span></h1>
-    <nav class="tabs" role="tablist" aria-label="画面切替">
-      <button role="tab" data-tab="play" aria-selected="true">演奏</button>
-      <button role="tab" data-tab="chart" aria-selected="false">運指表</button>
-    </nav>
-    <span class="keys"><b>J / K / L</b> ピストン　<b>↑ / ↓</b> 倍音　<b>Space</b> 長押しで吹く</span>
-  </header>
+<header>
+  <h1>VTrumpet<span class="sub">バーチャルトランペット（B♭管）</span></h1>
+  <p class="guide">
+    <b>Z〜M / Q〜P</b> キーで演奏（押している間だけ鳴る）・<b>←→</b> オクターブ移動・
+    <b>ホイール / ↓</b> 唇ベンド・<b>Shift</b> ポルタメント・<b>J K L</b> ピストン・<b>Space</b> 吹く。
+    記譜 <b id="guideWritten">G4</b> ＝ 実音 <span class="concert" id="guideConcert">F4</span>
+  </p>
+</header>
 
-  <main>
-    <section id="panel-play" role="tabpanel" aria-label="演奏">
-      <div class="dash">
-        <aside class="paper" aria-label="現在の音と倍音列">
-          <svg id="staff" viewBox="0 0 360 128" role="img" aria-label="五線譜（記譜音）"></svg>
-          <div class="readout">
-            <div class="big"><span id="rWritten">G4</span><small>記譜</small></div>
-            <dl>
-              <dt>実音</dt><dd id="rConcert">F4</dd>
-              <dt>周波数</dt><dd id="rFreq">— Hz</dd>
-              <dt>倍音</dt><dd id="rHarm">第3倍音</dd>
-              <dt>運指</dt><dd id="rFing">開放</dd>
-              <dt>管長</dt><dd id="rTube">—</dd>
-              <dt>管長不足率</dt><dd id="rDeficit">—</dd>
-              <dt>伸ばし量*</dt><dd id="rPull">—</dd>
-              <dt>偏り</dt><dd id="rCents">—</dd>
-            </dl>
-          </div>
-          <div id="harmSlotMobile"></div>
-          <h2>息と口 <span class="sub">推定・目安</span></h2>
-          <div class="gauges">
-            <div class="gauge"><div class="lab"><span>息の流量</span><span class="val" id="gFlow">— <small>L/分</small></span></div>
-              <div class="bar"><i id="bFlow"></i></div></div>
-            <div class="gauge"><div class="lab"><span>舌のアーチ</span><span class="val" id="gVowel">o</span></div>
-              <div class="bar patina"><i id="bVowel"></i></div></div>
-          </div>
-          <div class="dyn">
-            <span>強弱</span>
-            <input type="range" id="dyn" min="0" max="100" value="55" aria-label="強弱">
-            <output id="dynOut">mf</output>
-          </div>
-          <div class="seg" role="group" aria-label="アタック">
-            <button id="tgTongue" aria-pressed="true">タンギング</button>
-            <button id="tgBreath" aria-pressed="false">息だけ</button>
-          </div>
-          <p class="note">音域が上がるほどアパーチャは小さく、圧力は高く、舌は o → e → i へ。高音域の数値は外挿した推定。</p>
-        </aside>
-
-        <section class="paper emb-panel" aria-label="アンブシュアと管体">
-          <h2>口とまわりの筋肉 <span class="sub">断面／正面<span class="only-mobile">・活動度%は推定</span></span></h2>
-          <div class="emb-row">
-            <figure class="fig-side">
-              <svg id="emb" viewBox="0 0 560 340" role="img" aria-label="顔の断面図。鼻腔・口腔・歯・舌の筋構成とマウスピース"></svg>
-              <figcaption>断面（横） <button id="sideLabelToggle" class="mini-btn" aria-pressed="true">構造名</button></figcaption>
-            </figure>
-            <figure class="fig-front">
-              <svg id="front" viewBox="0 0 340 350" role="img" aria-label="口まわりの筋肉の正面図。活動度%チップ付き"></svg>
-              <figcaption>正面 <button id="labelToggle" class="mini-btn" aria-pressed="false">筋肉名</button>
-              <span id="muscleInfo"></span></figcaption>
-            </figure>
-          </div>
-          <div class="emb-readout">
-            <span class="ro"><span class="lab"><span class="lab-full">アパーチャ径</span><span class="lab-short">アパーチャ</span></span><span class="num" id="gAper">— <small>mm</small></span></span>
-            <span class="ro"><span class="lab"><span class="lab-full">息の圧力</span><span class="lab-short">圧力</span></span><span class="num" id="gPress">— <small>kPa</small></span></span>
-            <span class="ro"><span class="lab"><span class="lab-full">口まわりの張り</span><span class="lab-short">張り</span></span><span class="num" id="gTension">—<small>%</small></span></span>
-            <span class="est">活動度%・数値は推定</span>
-          </div>
-          <div class="tube-head">管体と空気の経路 <span class="sub">模式図</span></div>
-          <svg id="tube" viewBox="0 0 560 310" role="img" aria-label="バルブと管の図"></svg>
-          <p class="note" id="tuneNote"></p>
-          <p class="note">スロット: 管のインピーダンスピークが強い倍音ほど音程が安定する。高次倍音や代え指ではピークが弱くスロットが狭い傾向（一般論）。</p>
-        </section>
-
+<section aria-label="演奏と口まわり">
+  <div class="dash">
+    <div class="paper">
+      <h2>演奏 <span class="sub">運指 × 倍音</span></h2>
+      <svg id="staff" viewBox="0 0 360 128" role="img" aria-label="五線譜（記譜音）"></svg>
+      <div class="readout">
+        <div class="big"><span id="rWritten">G4</span><small>記譜</small></div>
+        <dl>
+          <dt>実音</dt><dd id="rConcert">F4</dd>
+          <dt>周波数</dt><dd id="rFreq">— Hz</dd>
+          <dt>倍音</dt><dd id="rHarm">第3倍音</dd>
+          <dt>運指</dt><dd id="rFing">開放</dd>
+          <dt>管長</dt><dd id="rTube">—</dd>
+          <dt>管長不足率</dt><dd id="rDeficit">—</dd>
+          <dt>伸ばし量*</dt><dd id="rPull">—</dd>
+          <dt>偏り</dt><dd id="rCents">—</dd>
+        </dl>
       </div>
-    </section>
-
-    <section id="panel-chart" role="tabpanel" aria-label="運指表" hidden>
-      <div class="paper">
-        <h2>運指表 <span class="sub">記譜 F♯3–C7・タップでセット</span></h2>
-        <p class="chart-legend">大＝通常運指　小＝代え指（左から1・2・3番、●が押す）</p>
-        <div id="chart"></div>
+      <div class="controls">
+        <div class="pistons" id="pistons"></div>
+        <button class="blow" id="blowBtn">吹く<small>長押し / Space</small></button>
       </div>
-    </section>
+      <div class="seg" role="group" aria-label="アタック">
+        <button id="tgTongue" aria-pressed="true">タンギング</button>
+        <button id="tgBreath" aria-pressed="false">息だけ</button>
+      </div>
+      <p class="harm-head">倍音列 <span class="sub">記譜音・¢は平均律との偏り（自然倍音のまま発音）</span></p>
+      <div class="hstrip" id="hstrip" aria-label="倍音列（第1から第16倍音）"></div>
+      <div class="sliders">
+        <div class="slider"><label>息の量 <output id="oBreath">mf</output></label>
+          <input type="range" id="slBreath" min="0" max="100" value="55" aria-label="息の量"></div>
+        <div class="slider"><label>唇の張り <output id="oLip">標準</output></label>
+          <input type="range" id="slLip" min="0" max="100" value="50" aria-label="唇の張り"></div>
+        <div class="slider"><label>口の中（舌・母音） <output id="oOral">標準</output></label>
+          <input type="range" id="slOral" min="0" max="100" value="50" aria-label="口の中"></div>
+      </div>
+      <p class="note" id="tuneNote"></p>
+    </div>
 
-  </main>
-
-  <div class="paper bottombar" aria-label="演奏操作">
-    <div class="pistons" id="pistons"></div>
-    <div id="harmSlotBottom" style="display:contents"></div>
-    <button class="blow" id="blowBtn">吹く<small>長押し / Space</small></button>
+    <div class="emb-panel">
+      <h2>口とまわりの筋肉 <span class="sub">断面・正面とも音高と強弱に連動</span></h2>
+      <div class="emb-row">
+        <figure class="fig-side">
+          <svg id="emb" viewBox="0 0 560 340" role="img" aria-label="顔の断面図。鼻腔・口腔・歯・舌の筋構成とマウスピース"></svg>
+          <figcaption>断面（横） <button id="sideLabelToggle" class="mini-btn" aria-pressed="true">構造名</button></figcaption>
+        </figure>
+        <figure class="fig-front">
+          <svg id="front" viewBox="0 0 340 350" role="img" aria-label="口まわりの筋肉の正面図。活動度%チップ付き"></svg>
+          <figcaption>正面 <button id="labelToggle" class="mini-btn" aria-pressed="false">筋肉名</button>
+          <span id="muscleInfo"></span></figcaption>
+        </figure>
+      </div>
+      <div class="emb-readout">
+        <span class="ro"><span class="lab">アパーチャ径</span><span class="num" id="gAper">— <small>mm</small></span></span>
+        <span class="ro"><span class="lab">息の圧力</span><span class="num" id="gPress">— <small>kPa</small></span></span>
+        <span class="ro"><span class="lab">口まわりの張り</span><span class="num" id="gTension">—<small>%</small></span></span>
+        <span class="est">いずれも推定値</span>
+      </div>
+      <p class="note">流量 <b id="gFlow">—</b>・舌のアーチ <b id="gVowel">o</b>（推定）。
+      断面は正中矢状断面で、咬筋・頬筋などの側方構造は正面図にのみ描く。</p>
+    </div>
   </div>
+</section>
 
-  <footer>
-    非公式の学習用。圧力・アパーチャ・流量・口まわりの各筋の活動度は推定値／イメージ、第11・13・14倍音などは平均律から大きく外れる自然倍音で、そのままの周波数で鳴る。周波数・管長比・¢の偏りは計算値（A4=440Hz、開放管長 約148cmとして計算）。
-  </footer>
+<section aria-label="3Dトランペット">
+  <h2 class="sec-head">トランペット<span class="sub">ピストンは運指に連動</span></h2>
+  <div id="view3d">
+    <div id="partsBar"></div>
+    <div class="view3d-ui">
+      <span class="hint">ドラッグ回転・ホイール/ピンチ拡大・右ドラッグ移動</span>
+      <button class="chip-btn" id="btnKansho" aria-pressed="false">鑑賞モード</button>
+    </div>
+  </div>
+</section>
+
+<section aria-label="運指表">
+  <h2 class="sec-head">運指表<span class="sub">記譜F♯3〜C7</span></h2>
+  <p class="legend">大きいドット＝通常運指、小さいドット＝代え指。タップで演奏画面にセット。</p>
+  <div id="chart"></div>
+</section>
+
+<section aria-label="設定">
+  <h2 class="sec-head">奏者とマウスピース</h2>
+  <div class="paper">
+    <div class="set-grid">
+      <div class="set-item"><label for="selMp">マウスピース</label>
+        <select id="selMp">
+          <option value="standard">標準（7C相当・中カップ）</option>
+          <option value="deep">深いカップ（3C相当・太い音）</option>
+          <option value="shallow">浅いカップ（リード向き・明るい）</option>
+          <option value="cornet">コルネット寄り（Vカップ・柔らかい）</option>
+        </select><span class="val" id="mpDesc"></span></div>
+      <div class="set-item"><label for="selMute">ミュート</label>
+        <select id="selMute">
+          <option value="none">なし</option>
+          <option value="straight">ストレート</option>
+          <option value="cup">カップ</option>
+          <option value="harmon">ハーマン（ステムなし）</option>
+        </select></div>
+      <div class="set-item"><label for="selBore">ボアサイズ</label>
+        <select id="selBore">
+          <option value="11.66">ML 11.66mm（.459"）</option>
+          <option value="11.73">L 11.73mm（.462"）</option>
+          <option value="11.89">XL 11.89mm（.468"）</option>
+          <option value="11.51">M 11.51mm（.453"）</option>
+        </select></div>
+      <div class="set-item"><label for="selRef">基準ピッチ</label>
+        <select id="selRef">
+          <option value="440">A=440Hz</option>
+          <option value="442" selected>A=442Hz</option>
+          <option value="443">A=443Hz</option>
+          <option value="438">A=438Hz</option>
+        </select></div>
+      <div class="set-item"><label for="selMic">マイクロホン位置</label>
+        <select id="selMic">
+          <option value="front">ベル正面 30cm</option>
+          <option value="side">ベル斜め45°</option>
+          <option value="far">正面 2m（部屋鳴り）</option>
+          <option value="close">ベル内側寄り（近接）</option>
+        </select></div>
+      <div class="set-item"><label for="selSlide">1・3番スライド伸長</label>
+        <select id="selSlide">
+          <option value="auto">自動（管長不足を補正）</option>
+          <option value="manual">手動</option>
+          <option value="off">出さない</option>
+        </select><span class="val" id="slideDesc"></span></div>
+      <div class="set-item"><label for="slSlide1">1番サドル伸長 <span class="val" id="oSlide1">0mm</span></label>
+        <input type="range" id="slSlide1" min="0" max="25" value="0"></div>
+      <div class="set-item"><label for="slSlide3">3番トリガー伸長 <span class="val" id="oSlide3">0mm</span></label>
+        <input type="range" id="slSlide3" min="0" max="40" value="0"></div>
+      <div class="set-item"><label for="selLatency">音の途切れにくさ</label>
+        <select id="selLatency">
+          <option value="interactive">反応優先（低レイテンシ）</option>
+          <option value="balanced" selected>標準</option>
+          <option value="playback">安定優先（途切れにくい）</option>
+        </select><span class="val">安定優先ほど発音の遅れが増える</span></div>
+      <div class="set-item"><label>MIDI入力</label>
+        <button class="demo-btn" id="btnMidi" style="padding:7px 14px;font-size:13px">MIDIを有効化</button>
+        <span class="val" id="midiStatus">未接続（ノート＝記譜音として受信）</span></div>
+      <div class="set-item"><label for="ccBreath">MIDI CC: 息</label>
+        <input type="number" id="ccBreath" min="0" max="127" value="2"></div>
+      <div class="set-item"><label for="ccMod">MIDI CC: モジュレーション（ビブラート）</label>
+        <input type="number" id="ccMod" min="0" max="127" value="1"></div>
+      <div class="set-item"><label for="ccPorta">MIDI CC: ポルタメント（CC65）</label>
+        <input type="number" id="ccPorta" min="0" max="127" value="65"></div>
+      <div class="set-item"><label for="slVib">ビブラート量 <span class="val" id="oVib">0¢</span></label>
+        <input type="range" id="slVib" min="0" max="60" value="0"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-label="マウスピースとマイク">
+  <h2 class="sec-head">マウスピースとマイク</h2>
+  <div class="grid2">
+    <div class="paper">
+      <h2>マウスピース断面 <span class="sub" id="mpName">標準（7C相当）</span></h2>
+      <svg id="mpSvg" viewBox="0 0 420 190" style="width:100%;display:block" role="img" aria-label="マウスピース断面図"></svg>
+      <p class="note" id="mpNote"></p>
+    </div>
+    <div class="paper">
+      <h2>マイク位置 <span class="sub" id="micName">ベル正面 30cm</span></h2>
+      <svg id="micSvg" viewBox="0 0 420 190" style="width:100%;display:block" role="img" aria-label="マイク位置図"></svg>
+      <p class="note" id="micNote"></p>
+    </div>
+  </div>
+</section>
+
+<section aria-label="寸法の出典">
+  <h2 class="sec-head">どこまで実物の寸法か</h2>
+  <div class="paper" style="overflow-x:auto">
+    <table>
+      <thead><tr><th>項目</th><th>値</th><th>区分</th><th>出典・根拠</th></tr></thead>
+      <tbody id="dimTable"></tbody>
+    </table>
+    <p class="note">周波数・管長比・¢偏差は上の寸法からの計算値。息の圧力・アパーチャ・筋活動度・流量は推定値で、実測ではない。</p>
+  </div>
+</section>
+
+<section aria-label="デモ演奏">
+  <h2 class="sec-head">デモ演奏<span class="sub">運指・アンブシュア連動</span></h2>
+  <div class="paper">
+    <div class="demo-btns">
+      <button class="demo-btn" data-demo="clarke">クラーク《トランペット・ヴォランタリー》冒頭</button>
+      <button class="demo-btn" data-demo="haydn">ハイドン《トランペット協奏曲》第1楽章冒頭（記譜に移調）</button>
+    </div>
+    <p class="note">どちらも著作権切れの楽曲。音符データは本ページ用に起こしたもの。</p>
+  </div>
+</section>
+
+<footer>
+  <h2 class="sec-head">このページについて</h2>
+  <p>VTrumpetは非公式の学習用ツールで、楽器メーカー・出版社とは関係ありません。
+  画面構成の着想は VClarinet（tarboh氏）に倣っていますが、コード・図・文章はすべて本ページ用に書き起こしたものです。
+  アンブシュア断面は医学解剖資料（OpenStax Anatomy &amp; Physiology 等）で照合した解剖学的事実に基づく自前描画です。
+  3D表示は <a href="https://threejs.org/">three.js</a>（MIT License）、フォントは Shippori Mincho B1 / Zen Kaku Gothic New（SIL Open Font License）を使用しています。
+  推定値と明記した数値は実測ではなく、練習時の目安としてください。</p>
+</footer>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 "use strict";
-/* ============ 物理モデル ============
-   B♭管: 開放・第1倍音（ペダル）記譜 C3 / 実音 B♭2。
-   バルブは管長を足して基音を下げる: 2番=半音, 1番=全音, 3番=短3度。
-   各スライド長は単独で正確になる長さ。組み合わせると合計が
-   必要管長に届かず高くなる（1+3, 1+2+3）— その分も計算に入れる。
-   倍音は第16倍音（開放・記譜C7）まで。発音周波数は自然倍音の
-   実周波数で、平均律に丸めない（第11・13・14倍音等の偏りは¢表示）。 */
+/* ============ 状態 ============ */
+var state = {
+  valves:[false,false,false], harmonic:3, dyn:0.55, lip:0.5, oral:0.5,
+  tonguing:true, blowing:false, bendCents:0, portamento:false, octaveShift:0,
+  vibCents:0, demo:false
+};
+var settings = {
+  mp:"standard", mute:"none", bore:11.66, refA:442, mic:"front",
+  slideMode:"auto", slide1:0, slide3:0, latency:"balanced"
+};
+var MP_PRESETS = {
+  standard:{ name:"標準（7C相当）", rim:16.3, cup:10.5, throat:3.66, bright:0, resist:0,
+    desc:"リム内径16.3mm・スロート#27（3.66mm）相当の代表値",
+    note:"中庸なカップ。抵抗と明るさの基準として扱う。" },
+  deep:{ name:"深いカップ（3C相当）", rim:16.9, cup:13.5, throat:3.80, bright:-0.35, resist:0.15,
+    desc:"リム内径16.9mm・深めカップの代表値",
+    note:"カップ容積が大きく音は太く暗め。息の抵抗はやや増える（推定）。" },
+  shallow:{ name:"浅いカップ（リード向き）", rim:16.0, cup:7.5, throat:3.50, bright:0.45, resist:-0.1,
+    desc:"浅いカップ・細めスロートの代表値",
+    note:"高音域の反応は速いが音は明るく細くなりやすい（推定）。" },
+  cornet:{ name:"コルネット寄り（Vカップ）", rim:16.5, cup:15.0, throat:4.00, bright:-0.55, resist:0.25,
+    desc:"V字カップ・太いスロートの代表値",
+    note:"柔らかく丸い音。抵抗は大きめ（推定）。" }
+};
+var MIC_PRESETS = {
+  front:{ name:"ベル正面 30cm", bright:0.15, gain:1, verb:0.08,
+    note:"軸上は高次倍音が強く、最も明るく聞こえる位置。" },
+  side:{ name:"ベル斜め45°", bright:-0.4, gain:0.85, verb:0.12,
+    note:"軸から外れると高域が落ち、柔らかくなる。" },
+  far:{ name:"正面 2m（部屋鳴り）", bright:-0.25, gain:0.62, verb:0.45,
+    note:"直接音と反射音の比が下がり、部屋の響きが増える。" },
+  close:{ name:"ベル内側寄り（近接）", bright:0.35, gain:1.15, verb:0.03,
+    note:"近接では息のノイズと低域の圧が目立つ。" }
+};
+var MUTE_FX = {
+  none:{ bright:0, gain:1, hp:0, peak:0 },
+  straight:{ bright:0.5, gain:0.72, hp:500, peak:2200 },
+  cup:{ bright:-0.7, gain:0.6, hp:250, peak:0 },
+  harmon:{ bright:0.25, gain:0.5, hp:700, peak:1400 }
+};
 var VALVE_SEMI = [2,1,3];
 var VALVE_LEN  = VALVE_SEMI.map(function(s){return Math.pow(2,s/12)-1;});
 var OPEN_TUBE_CM = 148;
@@ -375,7 +420,6 @@ var NAMES = [
   ["F","♯"],["G",""],["G","♯"],["A",""],["B","♭"],["B",""]];
 var LETTER_IDX = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
 
-var state = { valves:[false,false,false], harmonic:3, dyn:0.55, tonguing:true, blowing:false };
 
 function compute(valves, harmonic){
   var semi=0, addLen=0;
@@ -453,6 +497,7 @@ function staffSVG(midi){
    矢状断面には描かない。 */
 var embEls = {};
 var sideLabelsOn = true;
+
 function buildEmbouchure(){
   var s = "";
   s += '<defs>' +
@@ -892,232 +937,49 @@ function applyFigureScale(){
   if(frontEls.frontLabels) frontEls.frontLabels.setAttribute("font-size", mobile?18:13);
 }
 
-/* ============ 管体図 ============ */
-var tubeEls = {};
-var VALVE_X = [196, 268, 340];
-var SLIDE_DEPTH = [64, 38, 88];
-function buildTube(){
-  var s = "";
-  s += '<path d="M18,138 L52,142 L52,158 L18,162 Z" fill="#c99a35" stroke="#8a641c"/>';
-  s += '<path d="M52,143 L150,146 L150,154 L52,157 Z" fill="#d9ab45" stroke="#8a641c"/>';
-  s += '<text x="92" y="130" text-anchor="middle" class="svg-lab">リードパイプ</text>';
-  s += '<rect x="150" y="146" width="250" height="9" fill="#d9ab45" stroke="#8a641c"/>';
-  for(var i=0;i<3;i++){
-    var x=VALVE_X[i], d=SLIDE_DEPTH[i];
-    s += '<path d="M'+(x-13)+',176 L'+(x-13)+','+(176+d)+' Q'+(x-13)+','+(190+d)+' '+x+','+(190+d)+
-         ' Q'+(x+13)+','+(190+d)+' '+(x+13)+','+(176+d)+' L'+(x+13)+',176" fill="none" stroke="#b8862b" stroke-width="9"/>';
-    s += '<path d="M'+(x-13)+',176 L'+(x-13)+','+(176+d)+' Q'+(x-13)+','+(190+d)+' '+x+','+(190+d)+
-         ' Q'+(x+13)+','+(190+d)+' '+(x+13)+',176" fill="none" stroke="#8a641c" stroke-width="1.2"/>';
-  }
-  s += '<polyline id="airPath" fill="none" stroke="#2e6f6a" stroke-width="4" stroke-linejoin="round" stroke-dasharray="9 7" opacity="0.9"/>';
-  for(i=0;i<3;i++){
-    x=VALVE_X[i];
-    s += '<g id="pistonG'+i+'"><rect x="'+(x-4)+'" y="66" width="8" height="52" fill="#8a641c"/>' +
-         '<ellipse cx="'+x+'" cy="60" rx="21" ry="9" fill="#e8dcc0" stroke="#8a641c" stroke-width="2"/></g>';
-    s += '<rect x="'+(x-23)+'" y="112" width="46" height="66" rx="5" fill="#c99a35" stroke="#8a641c" stroke-width="1.6"/>';
-    s += '<text x="'+x+'" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#fff6dd">'+(i+1)+'番</text>';
-    var lab = ["全音 +12.3%","半音 +6.0%","短3度 +18.9%"][i];
-    s += '<text x="'+x+'" y="'+(206+SLIDE_DEPTH[i])+'" text-anchor="middle" class="svg-lab">'+lab+'</text>';
-  }
-  s += '<path d="M400,146 L470,143 Q522,140 540,104 L540,196 Q522,160 470,157 L400,155 Z" fill="#d9ab45" stroke="#8a641c" stroke-width="1.6"/>';
-  s += '<ellipse cx="540" cy="150" rx="7" ry="46" fill="#8a641c"/>';
-  s += '<text x="486" y="130" text-anchor="middle" class="svg-lab">ベル</text>';
-  document.getElementById("tube").innerHTML = s;
-  tubeEls.path = document.getElementById("airPath");
-  tubeEls.pistons = [0,1,2].map(function(i){return document.getElementById("pistonG"+i);});
-}
-function drawTube(){
-  var pts = [[26,150],[150,150]];
-  for(var i=0;i<3;i++){
-    var x=VALVE_X[i];
-    if(state.valves[i]){
-      var d=SLIDE_DEPTH[i];
-      pts.push([x-13,150],[x-13,183+d],[x+13,183+d],[x+13,150]);
-    } else {
-      pts.push([x,150]);
-    }
-    tubeEls.pistons[i].setAttribute("transform", "translate(0,"+(13*dispValves[i]).toFixed(1)+")");
-  }
-  pts.push([400,150],[486,150],[536,150]);
-  tubeEls.path.setAttribute("points", pts.map(function(p){return p.join(",");}).join(" "));
-}
 
-/* ============ 音（Web Audio合成） ============ */
-var AC = null, voice = null;
-function ensureAudio(){
-  if(AC) { if(AC.state==="suspended") AC.resume(); return; }
-  AC = new (window.AudioContext||window.webkitAudioContext)();
-  var comp = AC.createDynamicsCompressor();
-  comp.threshold.value=-18; comp.ratio.value=6;
-  comp.connect(AC.destination);
-  AC._out = comp;
-  var delay=AC.createDelay(0.5); delay.delayTime.value=0.09;
-  var fb=AC.createGain(); fb.gain.value=0.22;
-  var wet=AC.createGain(); wet.gain.value=0.16;
-  var damp=AC.createBiquadFilter(); damp.type="lowpass"; damp.frequency.value=2200;
-  delay.connect(damp); damp.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(comp);
-  AC._verb = delay;
-  var len = AC.sampleRate*2, buf = AC.createBuffer(1,len,AC.sampleRate), ch = buf.getChannelData(0);
-  for(var i=0;i<len;i++) ch[i]=Math.random()*2-1;
-  AC._noiseBuf = buf;
-}
-function harmAmp(k, f, dyn){
-  var formant = 1 + 0.9*Math.exp(-Math.pow((k*f-1500)/750,2));
-  var bright = 0.75 + 0.55*dyn;
-  return formant/Math.pow(k, 1.55-bright*0.55);
-}
-/* 高音域ほどゲインを抑え、耳に刺さらないようにする */
-function freqGain(f){
-  return f<=650 ? 1 : Math.max(0.36, Math.pow(650/f, 0.38));
-}
-function partialGain(k, f, dyn, norm){
-  if(k*f > 16000) return 0;
-  return harmAmp(k,f,dyn)/norm;
-}
-function startVoice(){
-  ensureAudio();
-  if(voice) return;
-  var c = compute(state.valves, state.harmonic), f = c.freq, dyn = state.dyn;
-  var t = AC.currentTime;
-  var amp = AC.createGain(); amp.gain.value = 0;
-  var filt = AC.createBiquadFilter(); filt.type="lowpass"; filt.Q.value=0.4;
-  filt.frequency.value = Math.min(6500, 900 + f*3.2*(0.6+dyn));
-  amp.connect(filt); filt.connect(AC._out); filt.connect(AC._verb);
-  var oscs=[], gains=[], norm=0, k;
-  for(k=1;k<=12;k++) norm += harmAmp(k,f,dyn);
-  for(k=1;k<=12;k++){
-    var o=AC.createOscillator(); o.type="sine"; o.frequency.value=f*k;
-    var g=AC.createGain(); g.gain.value=partialGain(k,f,dyn,norm);
-    o.connect(g); g.connect(amp); o.start();
-    oscs.push(o); gains.push(g);
-  }
-  var noise=AC.createBufferSource(); noise.buffer=AC._noiseBuf; noise.loop=true;
-  var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=Math.min(4200,f*4+600); bp.Q.value=0.7;
-  var ng=AC.createGain(); ng.gain.value=0;
-  noise.connect(bp); bp.connect(ng); ng.connect(AC._out); noise.start();
-  var peak = (0.05 + 0.20*dyn) * freqGain(f);
-  var atk = state.tonguing ? 0.014 : 0.10;
-  amp.gain.setValueAtTime(0,t);
-  amp.gain.linearRampToValueAtTime(peak*(state.tonguing?1.18:1), t+atk);
-  if(state.tonguing) amp.gain.setTargetAtTime(peak, t+atk, 0.05);
-  ng.gain.setValueAtTime(state.tonguing?0.05:0.012, t);
-  ng.gain.setTargetAtTime(0.008+0.014*dyn, t+0.02, 0.06);
-  voice = { oscs:oscs, gains:gains, amp:amp, filt:filt, noise:noise, ng:ng, bp:bp, peak:peak };
-}
-function updateVoice(){
-  if(!voice||!AC) return;
-  var c=compute(state.valves,state.harmonic), f=c.freq, dyn=state.dyn, t=AC.currentTime;
-  var norm=0,k; for(k=1;k<=12;k++) norm+=harmAmp(k,f,dyn);
-  for(k=1;k<=12;k++){
-    voice.oscs[k-1].frequency.setTargetAtTime(f*k, t, 0.024); /* 約70msで到達する短いグライド。クリック回避・グリッサンド化しない */
-    voice.gains[k-1].gain.setTargetAtTime(partialGain(k,f,dyn,norm), t, 0.05);
-  }
-  voice.filt.frequency.setTargetAtTime(Math.min(6500,900+f*3.2*(0.6+dyn)), t, 0.05);
-  voice.bp.frequency.setTargetAtTime(Math.min(4200,f*4+600), t, 0.05);
-  voice.peak = (0.05+0.20*dyn) * freqGain(f);
-  voice.amp.gain.setTargetAtTime(voice.peak, t, 0.06);
-}
-function stopVoice(){
-  if(!voice||!AC) return;
-  var v=voice; voice=null;
-  var t=AC.currentTime;
-  v.amp.gain.cancelScheduledValues(t);
-  v.amp.gain.setTargetAtTime(0,t,0.035);
-  v.ng.gain.setTargetAtTime(0,t,0.03);
-  setTimeout(function(){
-    v.oscs.forEach(function(o){try{o.stop();}catch(e){}});
-    try{v.noise.stop();}catch(e){}
-    v.amp.disconnect();
-  }, 260);
-}
 
-/* ============ 標準運指（運指表用） ============ */
+/* ============ 物理モデル拡張（スライド伸長・基準ピッチ） ============ */
 var SEMI_VALVES = {0:[0,0,0],1:[0,1,0],2:[1,0,0],3:[1,1,0],4:[0,1,1],5:[1,0,1],6:[1,1,1]};
+function slideExtensionMm(c){
+  if(settings.slideMode==="off") return {s1:0,s3:0,total:0};
+  if(settings.slideMode==="manual")
+    return { s1:state.valves[0]?settings.slide1:0, s3:state.valves[2]?settings.slide3:0,
+             total:(state.valves[0]?settings.slide1:0)+(state.valves[2]?settings.slide3:0) };
+  var pull = Math.max(0,(c.ideal-c.actual)*OPEN_TUBE_CM*10/2);
+  var s3 = state.valves[2] ? Math.min(40,pull) : 0;
+  var s1 = state.valves[0] ? Math.min(25,Math.max(0,pull-s3)) : 0;
+  return { s1:s1, s3:s3, total:s1+s3 };
+}
+function computeNow(){
+  var c = compute(state.valves, state.harmonic);
+  var ext = slideExtensionMm(c);
+  var extraRatio = (2*ext.total/10) / c.tubeCm;
+  var slideCents = -1200*Math.log2(1+extraRatio);
+  c.slide = ext; c.slideCents = slideCents;
+  c.cents += slideCents;
+  c.freq = settings.refA*Math.pow(2,(c.concertMidi-69)/12)*Math.pow(2,c.cents/1200);
+  c.tubeCm += 2*ext.total/10;
+  return c;
+}
+function estimatesNow(freq){
+  var est = estimates(freq, state.dyn);
+  var mp = MP_PRESETS[settings.mp];
+  est.pressure *= (1 + mp.resist*0.5 + (settings.bore-11.66)*0.25);
+  est.tension = clamp(est.tension + (state.lip-0.5)*0.32, 0, 1);
+  est.aperture = clamp(est.aperture*(1-(state.lip-0.5)*0.35), 0.3, 4.4);
+  est.tongue = clamp(est.tongue + (state.oral-0.5)*0.45, 0, 1);
+  return est;
+}
 function standardFingering(midi){
   var hs=[2,3,4,5,6,8,9,10,12,16];
   for(var j=0;j<hs.length;j++){
     var semi = 48+Math.round(12*Math.log2(hs[j]))-midi;
-    if(semi>=0 && semi<=6){
+    if(semi>=0 && semi<=6)
       return { valves:SEMI_VALVES[semi].map(Boolean), harmonic:hs[j], semi:semi };
-    }
   }
   return null;
 }
-function dotsHTML(v){
-  return '<span class="dots">'+v.map(function(on){return '<i class="'+(on?"on":"")+'"></i>';}).join("")+'</span>';
-}
-
-/* ============ UI構築 ============ */
-var $ = function(id){return document.getElementById(id);};
-var pistonBtns=[], stripCells=[], chartCells={}, chartBtns=[], hstripEl=null;
-
-function buildControls(){
-  var p=$("pistons");
-  ["J","K","L"].forEach(function(key,i){
-    var b=document.createElement("button");
-    b.className="piston"; b.setAttribute("aria-pressed","false");
-    b.setAttribute("aria-label",(i+1)+"番ピストン");
-    b.innerHTML='<span class="cap">'+(i+1)+'</span><span class="stem"></span><span class="key">'+key+' キー</span>';
-    b.addEventListener("click",function(){ toggleValve(i); });
-    p.appendChild(b); pistonBtns.push(b);
-  });
-  // 倍音列（第1〜16倍音）: デスクトップは下部バー、モバイルは音表示の下
-  var head=document.createElement("h2");
-  head.className="harm-head";
-  head.innerHTML='倍音列 <span class="sub">記譜音・¢は平均律との偏り</span>';
-  $("harmSlotMobile").appendChild(head);
-  hstripEl=document.createElement("div");
-  hstripEl.className="hstrip"; hstripEl.id="hstrip";
-  hstripEl.setAttribute("aria-label","倍音列（第1から第16倍音）");
-  for(var n=1;n<=MAX_HARM;n++)(function(n){
-    var b=document.createElement("button");
-    b.className="hcell"; b.setAttribute("aria-pressed","false");
-    b.setAttribute("aria-label","第"+n+"倍音");
-    b.addEventListener("click",function(){ setHarmonic(n); });
-    hstripEl.appendChild(b); stripCells.push(b);
-  })(n);
-  placeHarmonics();
-  /* 運指表: オクターブごとのグリッド。表示は音名とドット図だけ
-     （倍音・¢などの数値は演奏画面の読み出しで確認する） */
-  var chart=$("chart");
-  [[54,59],[60,71],[72,83],[84,96]].forEach(function(range,gi){
-    var group=document.createElement("div"); group.className="cgroup";
-    var lab=document.createElement("div"); lab.className="cgroup-lab";
-    lab.textContent=noteName(range[0]).text+"–"+noteName(range[1]).text;
-    group.appendChild(lab);
-    var grid=document.createElement("div"); grid.className="cgrid"+(gi===0?" offset":"");
-    for(var midi=range[0];midi<=range[1];midi++)(function(midi){
-      var f=standardFingering(midi);
-      var cell=document.createElement("div"); cell.className="ccell";
-      cell.appendChild(fingeringButton(midi,f,true));
-      var alts=document.createElement("div"); alts.className="alts";
-      alternateFingerings(midi,f).forEach(function(alt){
-        alts.appendChild(fingeringButton(midi,alt,false));
-      });
-      cell.appendChild(alts);
-      grid.appendChild(cell); chartCells[midi]=cell;
-    })(midi);
-    group.appendChild(grid);
-    chart.appendChild(group);
-  });
-}
-function fingeringButton(midi,f,isMain){
-  var c=compute(f.valves,f.harmonic);
-  var b=document.createElement("button");
-  b.className=isMain?"fmain":"falt";
-  var cents=(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢";
-  b.innerHTML=(isMain?'<span class="nm">'+noteName(midi).text+"</span>":"")+dotsHTML(f.valves);
-  b.setAttribute("aria-label",noteName(midi).text+" "+(isMain?"通常運指":"代え指")+" "+
-    fingeringText(f.valves)+" 第"+f.harmonic+"倍音 "+cents);
-  b.addEventListener("click",function(){
-    state.valves=f.valves.slice(); state.harmonic=f.harmonic; refresh();
-    document.querySelector('.tabs button[data-tab="play"]').click();
-  });
-  chartBtns.push({el:b, valves:f.valves, harmonic:f.harmonic});
-  return b;
-}
-/* 代え指: 同じ記譜音を出せる（運指×倍音）のうち、¢の偏りが
-   ±65¢以内のもの。偏りの小さい順。 */
 function alternateFingerings(midi, main){
   var out=[];
   for(var mask=0;mask<8;mask++){
@@ -1133,194 +995,757 @@ function alternateFingerings(midi, main){
   out.sort(function(a,b){return Math.abs(a.cents)-Math.abs(b.cents);});
   return out;
 }
-function placeHarmonics(){
-  if(!hstripEl) return;
-  var mobile = window.matchMedia("(max-width:900px)").matches;
-  var slot = $(mobile ? "harmSlotMobile" : "harmSlotBottom");
-  if(hstripEl.parentNode !== slot) slot.appendChild(hstripEl);
+function dotsHTML(v){
+  return '<span class="dots">'+v.map(function(on){return '<i class="'+(on?"on":"")+'"></i>';}).join("")+'</span>';
 }
 
-/* ============ 表示更新 ============
-   シームレス遷移: 表示用パラメータ dispEst を目標 targetEst へ
-   指数補間（τ≈80ms、約95%到達まで約240ms）で追従させる。
-   ease-out相当の減速で、連続操作時は現在値から再ターゲット
-   するだけなので遅延が蓄積しない。舌・筋束・チップ・数値は
-   すべて同じ補間値から描くため一体で動く。 */
-var curEst=null, targetEst=null, dispEst=null;
-var dispValves=[0,0,0], blowAmp=0, needsRender=true;
-var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+/* ============ 音源（金管合成） ============ */
+var AC=null, master=null, voice=null;
+function ensureAudio(){
+  if(AC){ if(AC.state==="suspended") AC.resume(); return; }
+  var Ctx = window.AudioContext || window.webkitAudioContext;
+  AC = new Ctx({ latencyHint: settings.latency });
+  var comp = AC.createDynamicsCompressor();
+  comp.threshold.value=-18; comp.ratio.value=6;
+  master = AC.createGain(); master.gain.value=0.9;
+  master.connect(comp); comp.connect(AC.destination);
+  var verb = AC.createConvolver();
+  var len = Math.floor(AC.sampleRate*1.6), buf = AC.createBuffer(2,len,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){ var d=buf.getChannelData(ch);
+    for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6); }
+  verb.buffer=buf;
+  var verbGain = AC.createGain(); verbGain.gain.value=0.12;
+  master.verbSend = AC.createGain(); master.verbSend.gain.value=0.1;
+  master.verbSend.connect(verb); verb.connect(verbGain); verbGain.connect(comp);
+  master.verbGain = verbGain;
+}
+function partialGain(k, freq){
+  var mp=MP_PRESETS[settings.mp], mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
+  var bright = 0.55 + state.dyn*0.9 + mp.bright + mic.bright + mute.bright
+             + (state.lip-0.5)*0.3 + (settings.bore-11.66)*0.5;
+  var roll = Math.exp(-k/(2.2+3.2*Math.max(0.15,bright)));
+  var formant = 1 + 0.7*Math.exp(-Math.pow((k*freq-1200)/700,2));
+  return roll*formant/Math.sqrt(k);
+}
+function startVoice(){
+  ensureAudio();
+  if(voice) { updateVoice(true); return; }
+  var c = computeNow(), t = AC.currentTime;
+  var amp = AC.createGain(); amp.gain.value=0;
+  var filt = AC.createBiquadFilter(); filt.type="lowpass"; filt.Q.value=0.7;
+  var hp = AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=60;
+  var peak = AC.createBiquadFilter(); peak.type="peaking"; peak.Q.value=1.1;
+  amp.connect(hp); hp.connect(peak); peak.connect(filt);
+  filt.connect(master); filt.connect(master.verbSend);
+  var oscs=[], gains=[];
+  for(var k=1;k<=14;k++){
+    var o=AC.createOscillator(); o.type="sine";
+    o.frequency.value=c.freq*k;
+    var g=AC.createGain(); g.gain.value=partialGain(k,c.freq)*0.16;
+    o.connect(g); g.connect(amp); o.start();
+    oscs.push(o); gains.push(g);
+  }
+  var nlen=AC.sampleRate, nbuf=AC.createBuffer(1,nlen,AC.sampleRate), nd=nbuf.getChannelData(0);
+  for(var i=0;i<nlen;i++) nd[i]=Math.random()*2-1;
+  var noise=AC.createBufferSource(); noise.buffer=nbuf; noise.loop=true;
+  var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=1800; bp.Q.value=0.6;
+  var ng=AC.createGain(); ng.gain.value=0.012+state.dyn*0.02;
+  noise.connect(bp); bp.connect(ng); ng.connect(amp); noise.start();
+  var lfo=AC.createOscillator(); lfo.frequency.value=5.4;
+  var lfoG=AC.createGain(); lfoG.gain.value=0;
+  lfo.connect(lfoG); lfo.start();
+  oscs.forEach(function(o,k){ var dg=AC.createGain(); dg.gain.value=(k+1); lfoG.connect(dg); dg.connect(o.detune); });
+  voice={ amp:amp, filt:filt, hp:hp, peak:peak, oscs:oscs, gains:gains, noise:noise, ng:ng, lfoG:lfoG };
+  var atk = state.tonguing ? 0.028 : 0.16;
+  amp.gain.setValueAtTime(0,t);
+  amp.gain.linearRampToValueAtTime(voiceLevel(), t+atk);
+  if(state.tonguing) amp.gain.linearRampToValueAtTime(voiceLevel()*0.92, t+atk+0.05);
+  updateVoice(true);
+}
+function voiceLevel(){
+  var mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
+  return (0.25+state.dyn*0.85)*mic.gain*mute.gain;
+}
+function updateVoice(immediate){
+  if(!voice||!AC) return;
+  var c=computeNow(), t=AC.currentTime;
+  var glide = state.portamento ? 0.14 : 0.035;
+  var detune = state.bendCents;
+  voice.oscs.forEach(function(o,k){
+    o.frequency.cancelScheduledValues(t);
+    o.frequency.setTargetAtTime(c.freq*(k+1), t, glide/3);
+    o.detune.setTargetAtTime(detune, t, 0.03);
+    voice.gains[k].gain.setTargetAtTime(partialGain(k+1,c.freq)*0.16, t, 0.05);
+  });
+  var mp=MP_PRESETS[settings.mp], mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
+  var bright = 0.55+state.dyn*0.9+mp.bright+mic.bright+mute.bright;
+  voice.filt.frequency.setTargetAtTime(clamp(c.freq*(3+7*Math.max(0.1,bright)),500,12000), t, 0.05);
+  voice.hp.frequency.setTargetAtTime(Math.max(60,mute.hp), t, 0.05);
+  voice.peak.frequency.setTargetAtTime(mute.peak||1200, t, 0.05);
+  voice.peak.gain.setTargetAtTime(mute.peak?7:0, t, 0.05);
+  voice.ng.gain.setTargetAtTime(0.01+state.dyn*0.025, t, 0.05);
+  voice.lfoG.gain.setTargetAtTime(state.vibCents, t, 0.1);
+  master.verbSend.gain.setTargetAtTime(mic.verb, t, 0.1);
+  if(state.blowing) voice.amp.gain.setTargetAtTime(voiceLevel(), t, 0.05);
+}
+function stopVoice(){
+  if(!voice||!AC) return;
+  var v=voice; voice=null;
+  var t=AC.currentTime;
+  v.amp.gain.cancelScheduledValues(t);
+  v.amp.gain.setTargetAtTime(0,t,0.045);
+  setTimeout(function(){
+    v.oscs.forEach(function(o){try{o.stop();}catch(e){}});
+    try{v.noise.stop();}catch(e){}
+    v.amp.disconnect();
+  },260);
+}
+
+/* ============ UI ============ */
+var $=function(id){return document.getElementById(id);};
+var pistonBtns=[], stripCells=[], chartCells={}, chartBtns=[];
+var DYN_LABELS=["pp","p","mp","mf","f","ff"];
+function buildControls(){
+  ["J","K","L"].forEach(function(key,i){
+    var b=document.createElement("button");
+    b.className="piston"; b.setAttribute("aria-pressed","false");
+    b.setAttribute("aria-label",(i+1)+"番ピストン");
+    b.innerHTML='<span class="cap">'+(i+1)+'</span><span class="stem"></span><span class="key">'+key+' キー</span>';
+    b.addEventListener("click",function(){ toggleValve(i); });
+    $("pistons").appendChild(b); pistonBtns.push(b);
+  });
+  for(var n=1;n<=MAX_HARM;n++)(function(n){
+    var b=document.createElement("button");
+    b.className="hcell"; b.setAttribute("aria-pressed","false");
+    b.setAttribute("aria-label","第"+n+"倍音");
+    b.addEventListener("click",function(){ setHarmonic(n); });
+    $("hstrip").appendChild(b); stripCells.push(b);
+  })(n);
+  [[54,59],[60,71],[72,83],[84,96]].forEach(function(range,gi){
+    var group=document.createElement("div"); group.className="cgroup";
+    var lab=document.createElement("div"); lab.className="cgroup-lab";
+    lab.textContent=noteName(range[0]).text+"–"+noteName(range[1]).text;
+    group.appendChild(lab);
+    var grid=document.createElement("div"); grid.className="cgrid"+(gi===0?" offset":"");
+    for(var midi=range[0];midi<=range[1];midi++)(function(midi){
+      var f=standardFingering(midi);
+      var cell=document.createElement("div"); cell.className="ccell";
+      cell.appendChild(fingeringButton(midi,f,true));
+      var alts=document.createElement("div"); alts.className="alts";
+      alternateFingerings(midi,f).forEach(function(alt){ alts.appendChild(fingeringButton(midi,alt,false)); });
+      cell.appendChild(alts);
+      grid.appendChild(cell); chartCells[midi]=cell;
+    })(midi);
+    group.appendChild(grid);
+    $("chart").appendChild(group);
+  });
+}
+function fingeringButton(midi,f,isMain){
+  var c=compute(f.valves,f.harmonic);
+  var b=document.createElement("button");
+  b.className=isMain?"fmain":"falt";
+  b.innerHTML=(isMain?'<span class="nm">'+noteName(midi).text+"</span>":"")+dotsHTML(f.valves);
+  b.setAttribute("aria-label",noteName(midi).text+" "+(isMain?"通常運指":"代え指")+" "+
+    fingeringText(f.valves)+" 第"+f.harmonic+"倍音 "+(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢");
+  b.addEventListener("click",function(){
+    state.valves=f.valves.slice(); state.harmonic=f.harmonic; refresh();
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+  chartBtns.push({el:b,valves:f.valves,harmonic:f.harmonic});
+  return b;
+}
+var curEst=null,targetEst=null,dispEst=null,blowAmp=0,needsRender=true;
+var reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 function renderDisp(vib){
   var est=dispEst;
-  drawEmbouchure(est, vib, blowAmp);
-  drawFront(est, vib);
+  drawEmbouchure(est,vib,blowAmp);
+  drawFront(est,vib);
   $("gPress").innerHTML=est.pressure.toFixed(1)+' <small>kPa</small>';
   $("gAper").innerHTML=est.aperture.toFixed(1)+' <small>mm</small>';
   $("gTension").innerHTML=Math.round(est.tension*100)+'<small>%</small>';
-  $("gFlow").innerHTML=est.flow.toFixed(0)+' <small>L/分</small>';
-  $("bFlow").style.width=Math.min(100,est.flow/30*100)+"%";
+  $("gFlow").textContent=est.flow.toFixed(0)+" L/分";
   $("gVowel").textContent=vowelOf(est.tongue)+" "+Math.round(est.tongue*100)+"%";
-  $("bVowel").style.width=(est.tongue*100)+"%";
-  if(tubeEls.path) tubeEls.path.setAttribute("opacity",(0.55+0.45*blowAmp).toFixed(2));
 }
 function refresh(){
-  var c=compute(state.valves,state.harmonic);
-  var est=estimates(c.freq,state.dyn); curEst=est;
+  var c=computeNow();
+  var est=estimatesNow(c.freq); curEst=est; targetEst=est;
+  if(!dispEst) dispEst=Object.assign({},est);
+  needsRender=true;
   $("staff").innerHTML=staffSVG(c.writtenMidi);
   $("rWritten").textContent=noteName(c.writtenMidi).text;
   $("rConcert").textContent=noteName(c.concertMidi).text;
+  $("guideWritten").textContent=noteName(c.writtenMidi).text;
+  $("guideConcert").textContent=noteName(c.concertMidi).text;
   $("rFreq").textContent=c.freq.toFixed(1)+" Hz";
   $("rHarm").textContent="第"+state.harmonic+"倍音"+(state.harmonic===1?"（ペダル）":"");
   $("rFing").textContent=fingeringText(state.valves);
   $("rTube").textContent="約"+Math.round(c.tubeCm)+" cm（×"+c.actual.toFixed(3)+"）";
   var deficit=(c.ideal-c.actual)/c.ideal*100;
   $("rDeficit").textContent=deficit.toFixed(2)+"%（+"+c.valveCents.toFixed(0)+"¢）";
-  var pull=(c.ideal-c.actual)*OPEN_TUBE_CM*10/2;
-  $("rPull").textContent=pull>0.5 ? "約"+pull.toFixed(0)+" mm" : "ほぼ不要";
+  var pull=Math.max(0,(c.ideal-c.actual)*OPEN_TUBE_CM*10/2);
+  $("rPull").textContent=pull>0.5?"約"+pull.toFixed(0)+" mm":"ほぼ不要";
   var rc=$("rCents");
   rc.textContent=(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢（平均律比）";
-  rc.className = c.cents>6 ? "cents-sharp" : c.cents<-6 ? "cents-flat" : "";
+  rc.className=c.cents>6?"cents-sharp":c.cents<-6?"cents-flat":"";
   pistonBtns.forEach(function(b,i){ b.setAttribute("aria-pressed",String(state.valves[i])); });
-  /* 図・数値は目標値へ補間して描く（renderDisp）。初回は即時表示 */
-  targetEst = est;
-  if(!dispEst){ dispEst = Object.assign({}, est); dispValves = state.valves.map(function(v){return v?1:0;}); }
-  needsRender = true;
-  drawTube();
-  var tn=$("tuneNote");
-  if(c.valveCents>18){
-    var pullMm=(c.ideal-c.actual)*OPEN_TUBE_CM*10/2;
-    tn.textContent=fingeringText(state.valves)+" は管長が不足し約+"+c.valveCents.toFixed(0)+
-      "¢高くなる。3番トリガー（1番サドル）でスライドを約"+pullMm.toFixed(0)+"mm出して管を伸ばすと下がる。";
-  } else if(c.valveCents>5){
-    tn.textContent=fingeringText(state.valves)+" は管長比から約+"+c.valveCents.toFixed(0)+"¢高め。耳と唇で合わせる範囲。";
-  } else {
-    tn.textContent="この運指は管長比の不足がほぼない（約+"+c.valveCents.toFixed(0)+"¢）。";
-  }
   for(var n=1;n<=MAX_HARM;n++){
     var hc=compute(state.valves,n);
-    stripCells[n-1].innerHTML='<span class="n">第'+n+'倍音</span>'+
+    stripCells[n-1].innerHTML='<span class="n">第'+n+'</span>'+
       '<span class="nm">'+noteName(hc.writtenMidi).text+'</span>'+
       '<span class="c">'+(hc.cents>=0?"+":"")+hc.cents.toFixed(0)+'¢</span>';
     stripCells[n-1].setAttribute("aria-pressed",String(state.harmonic===n));
   }
   Object.keys(chartCells).forEach(function(m){
-    chartCells[m].classList.toggle("cur", Number(m)===c.writtenMidi);
+    chartCells[m].classList.toggle("cur",Number(m)===c.writtenMidi);
   });
   chartBtns.forEach(function(cb){
-    cb.el.classList.toggle("sel", cb.harmonic===state.harmonic &&
-      cb.valves[0]===state.valves[0] && cb.valves[1]===state.valves[1] && cb.valves[2]===state.valves[2]);
+    cb.el.classList.toggle("sel",cb.harmonic===state.harmonic &&
+      cb.valves[0]===state.valves[0]&&cb.valves[1]===state.valves[1]&&cb.valves[2]===state.valves[2]);
   });
+  var tn=$("tuneNote");
+  if(c.valveCents>18){
+    tn.textContent=fingeringText(state.valves)+" は管長不足で約+"+c.valveCents.toFixed(0)+
+      "¢高くなる。スライド伸長（現在: 1番"+c.slide.s1.toFixed(0)+"mm / 3番"+c.slide.s3.toFixed(0)+
+      "mm）で補正すると偏りは"+(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢。";
+  }else if(Math.abs(c.harmCents)>20){
+    tn.textContent="第"+state.harmonic+"倍音は自然倍音として平均律から"+
+      (c.harmCents>=0?"+":"")+c.harmCents.toFixed(0)+"¢偏る。発音もその周波数のまま。";
+  }else{
+    tn.textContent="管長比の不足は約+"+c.valveCents.toFixed(0)+"¢。耳と唇で合わせる範囲。";
+  }
+  $("slideDesc").textContent=settings.slideMode==="auto"
+    ? "現在 1番"+c.slide.s1.toFixed(0)+"mm / 3番"+c.slide.s3.toFixed(0)+"mm"
+    : settings.slideMode==="manual" ? "下のスライダーで調整" : "補正なし（高めになる）";
   updateVoice();
+  update3DValves();
 }
 function toggleValve(i){ state.valves[i]=!state.valves[i]; refresh(); }
 function setHarmonic(n){ state.harmonic=clamp(n,1,MAX_HARM); refresh(); }
-
-/* ============ タブ ============ */
-function initTabs(){
-  var btns=document.querySelectorAll(".tabs button");
-  btns.forEach(function(b){
-    b.addEventListener("click",function(){
-      btns.forEach(function(x){ x.setAttribute("aria-selected",String(x===b)); });
-      ["play","chart"].forEach(function(name){
-        $("panel-"+name).hidden = name!==b.getAttribute("data-tab");
-      });
-    });
-  });
+function setNote(midi){
+  var f=standardFingering(clamp(midi,54,96));
+  if(!f) return;
+  state.valves=f.valves.slice(); state.harmonic=f.harmonic; refresh();
 }
-
-/* ============ 入力 ============ */
 function setBlowing(on){
-  if(on===state.blowing) return;
+  if(state.blowing===on) return;
   state.blowing=on;
-  $("blowBtn").classList.toggle("blowing",on);
+  $("blowBtn").classList.toggle("on",on);
+  needsRender=true;
   if(on) startVoice(); else stopVoice();
-  needsRender = true; /* 振幅・息の流れは blowAmp の補間で滑らかに立ち上がる／減衰する */
 }
-function init(){
-  buildControls(); buildEmbouchure(); buildFront(); buildTube();
-  applyFigureScale();
-  initTabs(); refresh();
-  window.addEventListener("resize", function(){ placeHarmonics(); applyFigureScale(); });
+/* 補間ループ: τ≈80ms指数補間（舌・筋・数値が一体で動く） */
+var lastT=0;
+function loop(t){
+  requestAnimationFrame(loop);
+  var dt=Math.min(50,t-(lastT||t)); lastT=t;
+  var k=reduceMotion.matches?1:1-Math.exp(-dt/80);
+  var ampTarget=state.blowing?1:0;
+  blowAmp+=(ampTarget-blowAmp)*(reduceMotion.matches?1:1-Math.exp(-dt/60));
+  if(dispEst&&targetEst){
+    var moved=false;
+    ["pressure","aperture","flow","tongue","tension"].forEach(function(key){
+      var d=targetEst[key]-dispEst[key];
+      if(Math.abs(d)>0.0005){ dispEst[key]+=d*k; moved=true; }
+    });
+    if(moved||blowAmp>0.01||needsRender){
+      var vib=state.blowing?Math.sin(t/16)*blowAmp:0;
+      renderDisp(vib);
+      needsRender=blowAmp>0.01&&state.blowing;
+    }
+  }
+  if(three.pistons) update3DValves();
+  if(three.renderer&&three.visible) three.renderer.render(three.scene,three.camera);
+}
+
+/* ============ キーボード演奏 ============ */
+var KEYMAP={};
+"zsxdcvgbhnjm".split("").forEach(function(ch,i){ KEYMAP[ch]=[0,1,2,3,4,5,6,7,8,9,10,11][i]; });
+"q2w3er5t6y7u".split("").forEach(function(ch,i){ KEYMAP[ch]=12+[0,1,2,3,4,5,6,7,8,9,10,11][i]; });
+var heldNotes=[];
+function noteOn(midi){
+  heldNotes=heldNotes.filter(function(m){return m!==midi;});
+  heldNotes.push(midi);
+  setNote(midi);
+  setBlowing(true);
+}
+function noteOff(midi){
+  heldNotes=heldNotes.filter(function(m){return m!==midi;});
+  if(heldNotes.length) setNote(heldNotes[heldNotes.length-1]);
+  else if(!state.demo) setBlowing(false);
+}
+function initKeyboard(){
+  document.addEventListener("keydown",function(e){
+    if(e.target.matches("input,select,textarea")) return;
+    var key=e.key.toLowerCase();
+    if(key==="shift"){ state.portamento=true; return; }
+    if(e.repeat) return;
+    if(key==="arrowleft"){ state.octaveShift=clamp(state.octaveShift-1,-2,2); e.preventDefault(); return; }
+    if(key==="arrowright"){ state.octaveShift=clamp(state.octaveShift+1,-2,2); e.preventDefault(); return; }
+    if(key==="arrowdown"){ state.bendCents=-55; updateVoice(); e.preventDefault(); return; }
+    if(key===" "){ e.preventDefault(); setBlowing(true); return; }
+    if(key==="j"||key==="k"||key==="l"){ toggleValve("jkl".indexOf(key)); return; }
+    if(key in KEYMAP){
+      noteOn(60+state.octaveShift*12+KEYMAP[key]);
+    }
+  });
+  document.addEventListener("keyup",function(e){
+    var key=e.key.toLowerCase();
+    if(key==="shift"){ state.portamento=false; return; }
+    if(key==="arrowdown"){ state.bendCents=0; updateVoice(); return; }
+    if(key===" "){ setBlowing(false); return; }
+    if(key in KEYMAP) noteOff(60+state.octaveShift*12+KEYMAP[key]);
+  });
+  var bendTimer=null;
+  window.addEventListener("wheel",function(e){
+    if(!state.blowing) return;
+    state.bendCents=clamp(state.bendCents-Math.sign(e.deltaY)*7,-80,80);
+    updateVoice();
+    clearTimeout(bendTimer);
+    bendTimer=setTimeout(function(){ state.bendCents=0; updateVoice(); },450);
+  },{passive:true});
+  window.addEventListener("blur",function(){ heldNotes=[]; if(!state.demo) setBlowing(false); });
+}
+
+/* ============ 設定・図・寸法 ============ */
+function drawMpSvg(){
+  var mp=MP_PRESETS[settings.mp];
+  var cupD=mp.cup*4.2, rimW=mp.rim*4.4, throatW=mp.throat*4.4;
+  var cx=150, top=28;
+  var s="";
+  s+='<path d="M'+(cx-rimW/2-26)+','+top+' L'+(cx+rimW/2+26)+','+top+
+     ' L'+(cx+rimW/2+10)+','+(top+16)+' C'+(cx+rimW/2)+','+(top+cupD*0.7)+' '+(cx+throatW/2+6)+','+(top+cupD)+' '+(cx+throatW/2)+','+(top+cupD+14)+
+     ' L'+(cx+throatW/2+3)+',168 L'+(cx-throatW/2-3)+',168 L'+(cx-throatW/2)+','+(top+cupD+14)+
+     ' C'+(cx-throatW/2-6)+','+(top+cupD)+' '+(cx-rimW/2)+','+(top+cupD*0.7)+' '+(cx-rimW/2-10)+','+(top+16)+' Z" '+
+     'fill="#d9ab45" stroke="#8a641c" stroke-width="1.6"/>';
+  s+='<path d="M'+(cx-rimW/2)+','+(top+4)+' C'+(cx-rimW/2+4)+','+(top+cupD*0.75)+' '+(cx-throatW/2)+','+(top+cupD)+' '+(cx-throatW/2)+','+(top+cupD+14)+
+     ' L'+(cx+throatW/2)+','+(top+cupD+14)+' C'+(cx+throatW/2)+','+(top+cupD)+' '+(cx+rimW/2-4)+','+(top+cupD*0.75)+' '+(cx+rimW/2)+','+(top+4)+' Z" fill="#3a2a10"/>';
+  function lab(x,y,txt,tx,ty){
+    return '<line x1="'+x+'" y1="'+y+'" x2="'+tx+'" y2="'+ty+'" stroke="#8a641c" stroke-width="1"/>'+
+      '<text x="'+(tx+6)+'" y="'+(ty+4)+'" class="svg-lab">'+txt+'</text>';
+  }
+  s+=lab(cx-rimW/2-18,top+6,"リム 内径"+mp.rim.toFixed(1)+"mm",cx+rimW/2+34,top+8);
+  s+=lab(cx+rimW/2-8,top+cupD*0.55,"カップ 深さ約"+mp.cup.toFixed(1)+"mm",cx+rimW/2+34,top+cupD*0.55);
+  s+=lab(cx+throatW/2,top+cupD+12,"スロート "+mp.throat.toFixed(2)+"mm",cx+rimW/2+34,top+cupD+16);
+  s+=lab(cx+throatW/2+3,150,"バックボア",cx+rimW/2+34,152);
+  $("mpSvg").innerHTML=s;
+  $("mpName").textContent=mp.name;
+  $("mpNote").textContent=mp.note;
+  $("mpDesc").textContent=mp.desc;
+}
+function drawMicSvg(){
+  var mic=MIC_PRESETS[settings.mic];
+  var s="";
+  s+='<path d="M40,70 L150,88 L150,102 L40,120 Z" fill="#d9ab45" stroke="#8a641c"/>';
+  s+='<ellipse cx="40" cy="95" rx="7" ry="26" fill="#b98a2e" stroke="#8a641c"/>';
+  s+='<g stroke="#2e7f76" fill="none" opacity=".75">';
+  [26,48,70].forEach(function(r){ s+='<path d="M'+(40-r*0.32)+','+(95-r)+' Q'+(40-r*1.15)+',95 '+(40-r*0.32)+','+(95+r)+'"/>'; });
+  s+='</g>';
+  var pos={front:[105,95],side:[78,32],far:[330,95],close:[52,95]}[settings.mic];
+  s+='<line x1="40" y1="95" x2="'+pos[0]+'" y2="'+pos[1]+'" stroke="#b3402e" stroke-dasharray="4 4"/>';
+  s+='<g transform="translate('+pos[0]+','+pos[1]+') rotate('+(settings.mic==="side"?40:90)+')">'+
+     '<rect x="-7" y="-26" width="14" height="34" rx="7" fill="#2e241a"/>'+
+     '<rect x="-3" y="8" width="6" height="22" fill="#6f5b45"/></g>';
+  s+='<text x="'+(pos[0]+14)+'" y="'+(pos[1]-14)+'" class="svg-lab">マイク</text>';
+  s+='<text x="150" y="130" class="svg-lab">ベル</text>';
+  $("micSvg").innerHTML=s;
+  $("micName").textContent=mic.name;
+  $("micNote").textContent=mic.note;
+}
+function buildDimTable(){
+  var rows=[
+    ["開放管長（B♭管）","約148 cm","公表値","メーカー公表の代表値。実物は個体差あり"],
+    ["2番バルブ追加管長","約8.8 cm","計算値","半音分: 148×(2^(1/12)−1)。スライド伸長はその半分"],
+    ["1番バルブ追加管長","約18.1 cm","計算値","全音分: 148×(2^(2/12)−1)"],
+    ["3番バルブ追加管長","約28.0 cm","計算値","短3度分: 148×(2^(3/12)−1)"],
+    ["1+3 管長不足率","約1.73%（+30¢）","計算値","必要管長比2^(5/12)と実管長比の差"],
+    ["1+2+3 管長不足率","約3.05%（+54¢）","計算値","必要管長比2^(6/12)と実管長比の差"],
+    ["ボア径 ML","11.66 mm（.459\"）","公表値","メーカー公表の代表値"],
+    ["ベル径","約122 mm（4.8\"）","公表値","標準的なモデルの代表値"],
+    ["マウスピース リム内径","16.0〜16.9 mm","公表値","プリセットごとの代表値"],
+    ["マウスピース スロート","3.50〜4.00 mm","公表値","#27=3.66mm等、メーカー公表の代表値"],
+    ["カップ深さ","7.5〜15 mm","推定","実測の公表が乏しく、本ページの推定"],
+    ["息の圧力・アパーチャ・筋活動度","—","推定","音高と強弱からの推定モデル。実測ではない"]
+  ];
+  $("dimTable").innerHTML=rows.map(function(r){
+    return "<tr><td>"+r[0]+"</td><td class='num'>"+r[1]+"</td><td><span class='tag"+
+      (r[2]==="推定"?" est":"")+"'>"+r[2]+"</span></td><td>"+r[3]+"</td></tr>";
+  }).join("");
+}
+function initSettings(){
+  function on(id,fn){ $(id).addEventListener("input",fn); $(id).addEventListener("change",fn); }
+  on("selMp",function(e){ settings.mp=e.target.value; drawMpSvg(); refresh(); });
+  on("selMute",function(e){ settings.mute=e.target.value; update3DMute(); refresh(); });
+  on("selBore",function(e){ settings.bore=parseFloat(e.target.value); refresh(); });
+  on("selRef",function(e){ settings.refA=parseFloat(e.target.value); refresh(); });
+  on("selMic",function(e){ settings.mic=e.target.value; drawMicSvg(); refresh(); });
+  on("selSlide",function(e){ settings.slideMode=e.target.value; refresh(); });
+  on("slSlide1",function(e){ settings.slide1=+e.target.value; $("oSlide1").textContent=settings.slide1+"mm";
+    if(settings.slideMode!=="manual"){$("selSlide").value="manual";settings.slideMode="manual";} refresh(); });
+  on("slSlide3",function(e){ settings.slide3=+e.target.value; $("oSlide3").textContent=settings.slide3+"mm";
+    if(settings.slideMode!=="manual"){$("selSlide").value="manual";settings.slideMode="manual";} refresh(); });
+  on("selLatency",function(e){ settings.latency=e.target.value;
+    if(AC){ stopVoice(); AC.close(); AC=null; if(state.blowing) startVoice(); } });
+  on("slVib",function(e){ state.vibCents=+e.target.value; $("oVib").textContent=state.vibCents+"¢"; updateVoice(); });
+  on("slBreath",function(e){ state.dyn=e.target.value/100;
+    $("oBreath").textContent=DYN_LABELS[Math.min(5,Math.floor(state.dyn*6))]; refresh(); });
+  on("slLip",function(e){ state.lip=e.target.value/100;
+    $("oLip").textContent=state.lip<0.35?"緩め":state.lip>0.65?"強め":"標準"; refresh(); });
+  on("slOral",function(e){ state.oral=e.target.value/100;
+    $("oOral").textContent=state.oral<0.35?"o寄り":state.oral>0.65?"i寄り":"標準"; refresh(); });
+  $("tgTongue").addEventListener("click",function(){
+    state.tonguing=true; $("tgTongue").setAttribute("aria-pressed","true");
+    $("tgBreath").setAttribute("aria-pressed","false"); });
+  $("tgBreath").addEventListener("click",function(){
+    state.tonguing=false; $("tgBreath").setAttribute("aria-pressed","true");
+    $("tgTongue").setAttribute("aria-pressed","false"); });
   var bb=$("blowBtn");
   bb.addEventListener("pointerdown",function(e){ e.preventDefault(); bb.setPointerCapture(e.pointerId); setBlowing(true); });
   ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){
-    bb.addEventListener(ev,function(){ setBlowing(false); });
-  });
+    bb.addEventListener(ev,function(){ if(!heldNotes.length&&!state.demo) setBlowing(false); }); });
   bb.addEventListener("contextmenu",function(e){e.preventDefault();});
-  $("tgTongue").addEventListener("click",function(){
-    state.tonguing=true;
-    $("tgTongue").setAttribute("aria-pressed","true");
-    $("tgBreath").setAttribute("aria-pressed","false");
+}
+
+/* ============ MIDI ============ */
+function initMidi(){
+  $("btnMidi").addEventListener("click",function(){
+    if(!navigator.requestMIDIAccess){ $("midiStatus").textContent="このブラウザはWeb MIDI非対応"; return; }
+    navigator.requestMIDIAccess().then(function(access){
+      var names=[];
+      access.inputs.forEach(function(inp){
+        names.push(inp.name||"MIDI入力");
+        inp.onmidimessage=function(msg){
+          var st=msg.data[0]&0xf0, d1=msg.data[1], d2=msg.data[2];
+          if(st===0x90&&d2>0) noteOn(d1);
+          else if(st===0x80||(st===0x90&&d2===0)) noteOff(d1);
+          else if(st===0xe0){ state.bendCents=((d2<<7|d1)-8192)/8192*100; updateVoice(); }
+          else if(st===0xb0){
+            if(d1===+$("ccBreath").value){ state.dyn=d2/127; $("slBreath").value=d2; refresh(); }
+            if(d1===+$("ccMod").value){ state.vibCents=d2/127*60; $("slVib").value=state.vibCents;
+              $("oVib").textContent=Math.round(state.vibCents)+"¢"; updateVoice(); }
+            if(d1===+$("ccPorta").value) state.portamento=d2>=64;
+          }
+        };
+      });
+      $("midiStatus").textContent=names.length?("接続: "+names.join(", ")):"MIDI機器が見つかりません";
+    },function(){ $("midiStatus").textContent="MIDIアクセスが許可されませんでした"; });
   });
-  $("tgBreath").addEventListener("click",function(){
-    state.tonguing=false;
-    $("tgBreath").setAttribute("aria-pressed","true");
-    $("tgTongue").setAttribute("aria-pressed","false");
+}
+
+/* ============ デモ演奏（著作権切れ楽曲・自前データ） ============ */
+var DEMOS={
+  clarke:{ tempo:112, notes:[
+    [69,1],[74,1],[78,1],[81,1],[86,2],[81,1],[78,1],
+    [74,1],[78,1],[81,1],[86,1],[90,2],[86,1],[81,1],
+    [78,1],[81,1],[86,1],[81,1],[78,2],[74,2]] },
+  haydn:{ tempo:120, notes:[
+    [77,1],[81,1],[84,1],[89,1.5],[88,0.5],[86,1],[84,1],
+    [81,1],[84,1],[89,2],[84,1],[81,1],[77,2],[72,1],[77,1],
+    [81,1],[84,1],[89,2],[93,1],[89,1],[84,2]] }
+};
+var demoTimer=null;
+function stopDemo(){
+  if(demoTimer) clearTimeout(demoTimer);
+  demoTimer=null; state.demo=false;
+  document.querySelectorAll(".demo-btn").forEach(function(b){ b.classList.remove("playing"); });
+  if(!heldNotes.length) setBlowing(false);
+}
+function playDemo(name,btn){
+  if(state.demo){ stopDemo(); return; }
+  var demo=DEMOS[name], i=0, beat=60000/demo.tempo;
+  state.demo=true; btn.classList.add("playing");
+  ensureAudio();
+  (function step(){
+    if(!state.demo) return;
+    if(i>=demo.notes.length){ stopDemo(); return; }
+    var n=demo.notes[i++];
+    setNote(n[0]);
+    if(!state.blowing) setBlowing(true); else updateVoice();
+    demoTimer=setTimeout(step,n[1]*beat);
+  })();
+}
+function initDemo(){
+  document.querySelectorAll("[data-demo]").forEach(function(btn){
+    btn.addEventListener("click",function(){ playDemo(btn.getAttribute("data-demo"),btn); });
   });
-  var dynNames=["pp","p","mp","mf","f","ff"];
-  $("dyn").addEventListener("input",function(e){
-    state.dyn=e.target.value/100;
-    $("dynOut").textContent=dynNames[Math.min(5,Math.floor(state.dyn*6))];
-    refresh();
-  });
-  document.addEventListener("keydown",function(e){
-    if(e.repeat) return;
-    var k=e.key.toLowerCase();
-    if(k==="j") toggleValve(0);
-    else if(k==="k") toggleValve(1);
-    else if(k==="l") toggleValve(2);
-    else if(k==="1") toggleValve(0);
-    else if(k==="2") toggleValve(1);
-    else if(k==="3") toggleValve(2);
-    else if(e.key==="ArrowUp"){ e.preventDefault(); setHarmonic(state.harmonic+1); }
-    else if(e.key==="ArrowDown"){ e.preventDefault(); setHarmonic(state.harmonic-1); }
-    else if(e.key===" "){ e.preventDefault(); setBlowing(true); }
-  });
-  document.addEventListener("keyup",function(e){
-    if(e.key===" "){ e.preventDefault(); setBlowing(false); }
-  });
-  window.addEventListener("blur",function(){ setBlowing(false); });
-  var dash=0, lastTs=0;
-  function loop(ts){
-    requestAnimationFrame(loop);
-    if(!dispEst || !targetEst) return;
-    var dt = lastTs ? Math.min(50, ts-lastTs) : 16;
-    lastTs = ts;
-    var reduced = reduceMotion.matches;
-    /* 指数補間: 残差が毎フレーム一定率で減る ease-out 型 */
-    var kEst  = reduced ? 1 : 1-Math.exp(-dt/80);
-    var kAmp  = reduced ? 1 : 1-Math.exp(-dt/(state.blowing?70:130));
-    var kValve= reduced ? 1 : 1-Math.exp(-dt/45);
-    var moving = false;
-    ["pressure","aperture","flow","tongue","tension","dyn"].forEach(function(f){
-      var d = targetEst[f]-dispEst[f];
-      if(Math.abs(d) > Math.max(0.0004, Math.abs(targetEst[f])*0.0006)) moving = true;
-      dispEst[f] += d*kEst;
-      if(Math.abs(targetEst[f]-dispEst[f]) <= Math.max(0.0004, Math.abs(targetEst[f])*0.0006)) dispEst[f]=targetEst[f];
-    });
-    var ampTarget = state.blowing ? 1 : 0;
-    if(Math.abs(ampTarget-blowAmp) > 0.001) moving = true;
-    blowAmp += (ampTarget-blowAmp)*kAmp;
-    if(Math.abs(ampTarget-blowAmp) <= 0.001) blowAmp = ampTarget;
-    for(var i=0;i<3;i++){
-      var vt = state.valves[i] ? 1 : 0;
-      if(Math.abs(vt-dispValves[i]) > 0.001){
-        moving = true;
-        dispValves[i] += (vt-dispValves[i])*kValve;
-        if(Math.abs(vt-dispValves[i]) <= 0.001) dispValves[i]=vt;
-        tubeEls.pistons[i].setAttribute("transform","translate(0,"+(13*dispValves[i]).toFixed(1)+")");
-      }
-    }
-    if(!moving && !state.blowing && !needsRender) return;
-    needsRender = false;
-    var vib = reduced ? 0 : Math.sin(ts/28)*blowAmp;
-    if(blowAmp > 0.001){
-      dash -= 2.4*blowAmp*(dt/16.7);
-      embEls.air.setAttribute("stroke-dashoffset",dash);
-      tubeEls.path.setAttribute("stroke-dashoffset",dash);
-    }
-    renderDisp(vib);
+}
+
+/* ============ 3Dトランペット（three.js・自前モデリング） ============ */
+var three={ renderer:null, scene:null, camera:null, pistons:null, parts:{}, visible:false,
+  theta:-0.48, phi:1.22, radius:8.6, panX:0, panY:0, muteMesh:null };
+function brassMat(){ return new THREE.MeshStandardMaterial({color:0xd9ab45,metalness:0.85,roughness:0.34}); }
+function tube(points,r,mat){
+  var curve=new THREE.CatmullRomCurve3(points.map(function(p){return new THREE.Vector3(p[0],p[1],p[2]);}));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve,40,r,12,false),mat);
+}
+function cyl(r1,r2,len,mat){
+  return new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,24),mat);
+}
+function buildTrumpet(){
+  var brass=brassMat();
+  var brassPolished=new THREE.MeshStandardMaterial({color:0xd8a84e,metalness:0.88,roughness:0.2,emissive:0x241503,side:THREE.DoubleSide});
+  var dark=new THREE.MeshStandardMaterial({color:0xa87c2a,metalness:0.9,roughness:0.32});
+  var pearl=new THREE.MeshStandardMaterial({color:0xf7f1e3,metalness:0.15,roughness:0.25});
+  var silver=new THREE.MeshStandardMaterial({color:0xe3e4e8,metalness:0.95,roughness:0.16,side:THREE.DoubleSide});
+  var root=new THREE.Group();
+  var bellG=new THREE.Group(), valveG=new THREE.Group(), slideG=new THREE.Group(),
+      mpG=new THREE.Group(), muteG=new THREE.Group();
+  function pipeX(x1,x2,y,z,r,mat){ /* x方向の直管 */
+    var m=cyl(r,r,Math.abs(x2-x1),mat||brass);
+    m.rotation.z=Math.PI/2; m.position.set((x1+x2)/2,y,z||0); return m;
   }
+  function pipeZ(z1,z2,x,y,r,mat){ /* z方向の直管 */
+    var m=cyl(r,r,Math.abs(z2-z1),mat||brass);
+    m.rotation.x=Math.PI/2; m.position.set(x,y,(z1+z2)/2); return m;
+  }
+  /* ---- ベル: テール管＋滑らかなフレア＋巻き縁 ---- */
+  var bellY=0.42;
+  bellG.add(pipeX(-2.25,-0.35,bellY,0,0.085));
+  var pts=[];
+  for(var i=0;i<=28;i++){ var t=i/28;
+    pts.push(new THREE.Vector2(Math.min(0.98,0.085*Math.exp(2.45*t)), t*1.45)); }
+  var bell=new THREE.Mesh(new THREE.LatheGeometry(pts,48),brassPolished);
+  bell.rotation.z=Math.PI/2; /* latheの+y軸を-x方向へ */
+  bell.position.set(-2.2,bellY,0);
+  bellG.add(bell);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.045,14,56),brassPolished);
+  rim.rotation.y=Math.PI/2; rim.position.set(-3.65,bellY,0); bellG.add(rim);
+  /* ベルとリードパイプの支柱 */
+  var brace=cyl(0.032,0.032,0.3,dark); brace.position.set(1.02,0.73,0); slideG.add(brace);
+  /* ---- リードパイプ＋チューニングスライド ---- */
+  var leadY=0.88;
+  var lead=cyl(0.068,0.082,2.0,brass); /* 細い方が受口側 */
+  lead.rotation.z=-Math.PI/2; lead.position.set(1.95,leadY,0); slideG.add(lead);
+  var receiver=pipeX(2.82,3.08,leadY,0,0.105,dark); slideG.add(receiver);
+  var recvRing=new THREE.Mesh(new THREE.TorusGeometry(0.105,0.022,10,28),dark);
+  recvRing.rotation.y=Math.PI/2; recvRing.position.set(3.06,leadY,0); slideG.add(recvRing);
+  /* チューニングスライド: 上管→U字ボウ→下管（3番バルブへ） */
+  slideG.add(tube([[1.15,leadY,0],[0.98,leadY,0],[0.86,0.84,0],[0.82,0.73,0],
+    [0.86,0.62,0],[0.98,0.58,0],[0.62,0.58,0]],0.078,brass));
+  slideG.add(pipeX(0.55,1.0,0.58,0,0.078));
+  /* ウォーターキー（チューニングボウ下） */
+  var wkLever=cyl(0.016,0.016,0.55,dark);
+  wkLever.rotation.z=1.15; wkLever.position.set(1.02,0.42,0.1); slideG.add(wkLever);
+  var wkPad=cyl(0.05,0.05,0.03,dark); wkPad.position.set(0.85,0.52,0.1); slideG.add(wkPad);
+  /* 小指掛け（リードパイプ上） */
+  var pinky=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.028,10,28),brass);
+  pinky.position.set(2.3,1.08,0); slideG.add(pinky);
+  var pinkyPost=cyl(0.025,0.025,0.14,dark); pinkyPost.position.set(2.3,0.94,0); slideG.add(pinkyPost);
+  /* ---- バルブセクション ---- */
+  three.pistons=[];
+  var vx=[-0.55,0,0.55];
+  vx.forEach(function(x,i){
+    var casing=cyl(0.175,0.175,1.55,brass); casing.position.set(x,-0.12,0); valveG.add(casing);
+    var capT=cyl(0.2,0.2,0.1,dark); capT.position.set(x,0.7,0); valveG.add(capT);
+    var capB=cyl(0.2,0.2,0.13,dark); capB.position.set(x,-0.95,0); valveG.add(capB);
+    [0.62,-0.86].forEach(function(y){
+      var knurl=new THREE.Mesh(new THREE.TorusGeometry(0.185,0.02,8,32),dark);
+      knurl.rotation.x=Math.PI/2; knurl.position.set(x,y,0); valveG.add(knurl);
+    });
+    var piston=new THREE.Group();
+    var stem=cyl(0.045,0.045,0.38,silver); stem.position.y=0.19; piston.add(stem);
+    var btn=cyl(0.175,0.16,0.09,brass); btn.position.y=0.43; piston.add(btn);
+    var inlay=cyl(0.14,0.14,0.035,pearl); inlay.position.y=0.49; piston.add(inlay);
+    piston.position.set(x,0.72,0);
+    valveG.add(piston); three.pistons.push(piston);
+  });
+  /* バルブ間ナックル */
+  [-0.275,0.275].forEach(function(x){
+    valveG.add(pipeX(x-0.16,x+0.16,0.3,0,0.075));
+    valveG.add(pipeX(x-0.16,x+0.16,-0.42,0,0.075));
+  });
+  /* ---- バルブスライド: 手前へ水平に伸びるU字管 ---- */
+  var slideSpec=[{y:0.14,L:0.95},{y:-0.14,L:0.52},{y:-0.42,L:1.28}];
+  vx.forEach(function(x,i){
+    var s=slideSpec[i], off=0.11, z0=0.1, z1=z0+s.L;
+    slideG.add(pipeZ(z0,z1,x-off,s.y,0.068));
+    slideG.add(pipeZ(z0,z1,x+off,s.y,0.068));
+    var bowPts=[];
+    for(var k=0;k<=10;k++){ var a=Math.PI*k/10;
+      bowPts.push([x-off*Math.cos(a), s.y, z1+off*Math.sin(a)]); }
+    slideG.add(tube(bowPts,0.068,brass));
+    /* 差し込み口のフェルール */
+    [x-off,x+off].forEach(function(fx){
+      slideG.add(pipeZ(0.08,0.3,fx,s.y,0.082,dark));
+    });
+  });
+  /* 3番管の指輪、1番管のサドル */
+  var ring3=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.028,10,28),brass);
+  ring3.position.set(0.55,-0.42,1.62); slideG.add(ring3);
+  var ringPost=cyl(0.025,0.025,0.18,dark);
+  ringPost.rotation.x=Math.PI/2; ringPost.position.set(0.55,-0.42,1.5); slideG.add(ringPost);
+  var saddle1=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.028,10,28,Math.PI),brass);
+  saddle1.position.set(-0.55,0.14,1.16); saddle1.rotation.y=Math.PI/2; slideG.add(saddle1);
+  /* 3番管ウォーターキー */
+  var wk3=cyl(0.015,0.015,0.4,dark);
+  wk3.rotation.z=1.2; wk3.position.set(0.72,-0.62,1.35); slideG.add(wk3);
+  /* ---- マウスピース（銀色） ---- */
+  var mpPts=[new THREE.Vector2(0.034,0),new THREE.Vector2(0.045,0.3),
+    new THREE.Vector2(0.062,0.52),new THREE.Vector2(0.1,0.66),
+    new THREE.Vector2(0.165,0.8),new THREE.Vector2(0.2,0.9),
+    new THREE.Vector2(0.21,0.97),new THREE.Vector2(0.205,1.0)];
+  var mp=new THREE.Mesh(new THREE.LatheGeometry(mpPts,36),silver);
+  mp.rotation.z=-Math.PI/2; /* +y軸を+x方向へ */
+  mp.position.set(2.92,leadY,0); mpG.add(mp);
+  /* ---- ミュート（ベル内側に収まる。種類別） ---- */
+  three.muteVariants={};
+  function muteLathe(profile,mat){
+    var p=profile.map(function(q){ return new THREE.Vector2(q[0],q[1]); });
+    var m=new THREE.Mesh(new THREE.LatheGeometry(p,40),mat);
+    m.rotation.z=Math.PI/2; /* +y軸を-x（ベル開口）方向へ */
+    return m;
+  }
+  var fiber=new THREE.MeshStandardMaterial({color:0x74402e,metalness:0.05,roughness:0.75,side:THREE.DoubleSide});
+  var alu=new THREE.MeshStandardMaterial({color:0xc9ccd2,metalness:0.85,roughness:0.35,side:THREE.DoubleSide});
+  /* ストレート: 先端がベル奥、底面が開口付近 */
+  var straight=new THREE.Group();
+  var stBody=muteLathe([[0.1,0],[0.2,0.25],[0.38,0.55],[0.58,0.8],[0.66,0.92],[0.66,0.96],[0.02,0.96]],fiber);
+  stBody.position.set(-2.68,bellY,0); straight.add(stBody);
+  muteG.add(straight); three.muteVariants.straight=straight;
+  /* カップ: ストレート＋開口を覆うカップ */
+  var cup=new THREE.Group();
+  var cupBody=muteLathe([[0.1,0],[0.2,0.25],[0.38,0.55],[0.58,0.8],[0.66,0.92],[0.66,0.96],[0.02,0.96]],fiber);
+  cupBody.position.set(-2.68,bellY,0); cup.add(cupBody);
+  var cupBowl=muteLathe([[0.3,0],[0.62,0.1],[0.84,0.24],[0.88,0.34]],alu);
+  cupBowl.position.set(-3.58,bellY,0); cup.add(cupBowl);
+  muteG.add(cup); three.muteVariants.cup=cup;
+  /* ハーマン: 膨らんだ本体＋中央の穴 */
+  var harmon=new THREE.Group();
+  var hBody=muteLathe([[0.09,0],[0.3,0.3],[0.52,0.62],[0.6,0.85],[0.55,1.02],[0.34,1.12],[0.13,1.14]],alu);
+  hBody.position.set(-2.62,bellY,0); harmon.add(hBody);
+  var hHole=cyl(0.12,0.12,0.04,new THREE.MeshStandardMaterial({color:0x222226,roughness:0.8}));
+  hHole.rotation.z=Math.PI/2; hHole.position.set(-3.77,bellY,0); harmon.add(hHole);
+  muteG.add(harmon); three.muteVariants.harmon=harmon;
+  three.muteMesh=muteG;
+  root.add(bellG); root.add(valveG); root.add(slideG); root.add(mpG); root.add(muteG);
+  three.parts={ bell:bellG, valves:valveG, slides:slideG, mouthpiece:mpG, mute:muteG };
+  update3DMute();
+  return root;
+}
+function update3DMute(){
+  if(!three.muteMesh) return;
+  three.muteMesh.visible = settings.mute!=="none";
+  if(three.muteVariants) Object.keys(three.muteVariants).forEach(function(k){
+    three.muteVariants[k].visible = (k===settings.mute);
+  });
+}
+function update3DValves(){
+  if(!three.pistons) return;
+  three.pistons.forEach(function(p,i){
+    var target=state.valves[i]?0.44:0.72;
+    p.position.y += (target-p.position.y)*0.35;
+  });
+}
+function init3D(){
+  var box=$("view3d");
+  if(typeof THREE==="undefined"){
+    box.insertAdjacentHTML("beforeend",
+      '<p style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--cream-dim);font-size:13px">3D表示を読み込めませんでした（ネットワーク接続を確認してください）</p>');
+    return;
+  }
+  var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  box.insertBefore(renderer.domElement,box.firstChild);
+  var scene=new THREE.Scene();
+  var camera=new THREE.PerspectiveCamera(38,1,0.1,100);
+  scene.add(new THREE.AmbientLight(0xfff2dd,0.55));
+  var key=new THREE.DirectionalLight(0xffffff,1.25); key.position.set(4,6,6); scene.add(key);
+  var rimL=new THREE.DirectionalLight(0xffe6c4,0.55); rimL.position.set(-6,3,-4); scene.add(rimL);
+  var fill=new THREE.DirectionalLight(0xdfe8ff,0.35); fill.position.set(-3,-2,6); scene.add(fill);
+  var horn=buildTrumpet(); scene.add(horn);
+  three.renderer=renderer; three.scene=scene; three.camera=camera;
+  function resize(){
+    var w=box.clientWidth,h=box.clientHeight;
+    renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+  function place(){
+    var r=three.radius*Math.min(1.8,Math.max(1,1.65/camera.aspect));
+    camera.position.set(
+      r*Math.sin(three.phi)*Math.sin(three.theta)+three.panX,
+      r*Math.cos(three.phi)+three.panY,
+      r*Math.sin(three.phi)*Math.cos(three.theta));
+    camera.lookAt(three.panX,three.panY+0.05,0);
+  }
+  three.place=place;
+  resize(); place();
+  window.addEventListener("resize",resize);
+  document.addEventListener("fullscreenchange",function(){ setTimeout(resize,60); });
+  var pointers={}, lastPinch=0;
+  box.addEventListener("pointerdown",function(e){
+    if(e.target.closest("button")) return;
+    box.setPointerCapture(e.pointerId);
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY,btn:e.button};
+  });
+  box.addEventListener("pointermove",function(e){
+    var p=pointers[e.pointerId]; if(!p) return;
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      p.x=e.clientX; p.y=e.clientY;
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      var d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(lastPinch) three.radius=clamp(three.radius*lastPinch/d,5,16);
+      lastPinch=d; place(); return;
+    }
+    var dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+    if(p.btn===2||e.shiftKey){ three.panX-=dx*0.01; three.panY+=dy*0.01; }
+    else{
+      three.theta-=dx*0.008;
+      three.phi=clamp(three.phi-dy*0.008,0.25,2.7);
+    }
+    place();
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    box.addEventListener(ev,function(e){ delete pointers[e.pointerId]; lastPinch=0; });
+  });
+  box.addEventListener("wheel",function(e){
+    e.preventDefault();
+    three.radius=clamp(three.radius*(1+Math.sign(e.deltaY)*0.09),5,16); place();
+  },{passive:false});
+  box.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  new IntersectionObserver(function(en){ three.visible=en[0].isIntersecting; })
+    .observe(box);
+  /* 鑑賞モード＋部品切替 */
+  var partNames={bell:"ベル",valves:"バルブ",slides:"スライド管",mouthpiece:"マウスピース",mute:"ミュート"};
+  Object.keys(partNames).forEach(function(key2){
+    var b=document.createElement("button");
+    b.className="chip-btn"; b.textContent=partNames[key2];
+    b.setAttribute("aria-pressed",String(key2!=="mute"||settings.mute!=="none"));
+    b.addEventListener("click",function(){
+      var on=b.getAttribute("aria-pressed")!=="true";
+      b.setAttribute("aria-pressed",String(on));
+      if(three.parts[key2]) three.parts[key2].visible=on;
+    });
+    $("partsBar").appendChild(b);
+  });
+  $("btnKansho").addEventListener("click",function(){
+    var on=box.classList.toggle("kansho");
+    this.setAttribute("aria-pressed",String(on));
+    if(on&&box.requestFullscreen) box.requestFullscreen().catch(function(){});
+    if(!on&&document.fullscreenElement) document.exitFullscreen();
+    setTimeout(resize,80);
+  });
+}
+
+/* ============ 初期化 ============ */
+function init(){
+  buildControls();
+  buildEmbouchure();
+  buildFront();
+  applyFigureScale();
+  initSettings();
+  initKeyboard();
+  initMidi();
+  initDemo();
+  drawMpSvg();
+  drawMicSvg();
+  buildDimTable();
+  refresh();
   requestAnimationFrame(loop);
+  window.addEventListener("resize",applyFigureScale);
+  /* 3Dは表示に近づいてから初期化（初期表示を軽くする） */
+  var started=false;
+  new IntersectionObserver(function(en,obs){
+    if(en[0].isIntersecting&&!started){ started=true; init3D(); obs.disconnect(); }
+  },{rootMargin:"300px"}).observe($("view3d"));
 }
 document.addEventListener("DOMContentLoaded",init);
 </script>
