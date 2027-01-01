@@ -427,7 +427,9 @@ footer a{color:#8fe0d4}
     全運指で発振と音程が合う範囲へ校正した初期値である（第9・10・12・16倍音を含む。
     運指×強弱別の微調整も含む）。デモ演奏では実物の奏者同様、拍の前に舌を閉じて
     その間にバルブと構えを次の音へ移し、拍で解放する軌道でパラメータを動かす。倍音が変わる
-    スラーでは軽く舌で区切る。リードパイプ入口径・ベルフレア指数等の形状パラメータは、開放ピーク列が実測（Bilbao &amp; Chick 2013）に近づく範囲で校正した推定値。第2倍音は1自由度横方向モデルではregimeが高次モードに引かれて上ずっていたため、
+    スラーでは軽く舌で区切る。倍音が変わるスラーでは、奏者の構えが目標を少し行き過ぎてから
+    落ち着く軌道（下行では緩め過ぎ、上行では締め過ぎ）も含める。行き過ぎがないと
+    前のregimeに捕まったまま張り付く。リードパイプ入口径・ベルフレア指数等の形状パラメータは、開放ピーク列が実測（Bilbao &amp; Chick 2013）に近づく範囲で校正した推定値。第2倍音は1自由度横方向モデルではregimeが高次モードに引かれて上ずっていたため、
     縦方向運動を含む二方向モデルへ拡張し、強弱別の構え校正で大半の条件で音程が合うようになった。
     既知の限界: 第12倍音の一部運指（semi4/5で約+130¢、semi6弱奏で約−140¢）と第9倍音開放弱奏は
     隣接regimeに張り付き、第2倍音の長い管の強奏は崩れる条件が残る。
@@ -1383,6 +1385,13 @@ function createPHYS(){
       this.tongueSeq=p.tongueSeq;
       if(this.gateTarget>0)this.tongueHold=(p.tongueHoldMs||18)/1000; /* 舌遮断 */
     }
+    if(p.transSeq!=null&&p.transSeq!==this.transSeq){
+      this.transSeq=p.transSeq;
+      /* 倍音を移る奏者の構えは目標を少し行き過ぎてから落ち着く
+         (下行では緩め過ぎ、上行では締め過ぎ)。行き過ぎがないと
+         前のregimeに捕まったまま張り付くことがある */
+      this.transMul=p.transMul||1;
+    }
   };
   Sim.prototype.setGate=function(on){
     if(on&&this.gateTarget===0){
@@ -1424,6 +1433,9 @@ function createPHYS(){
     p.vibCents+=(pT.vibCents-p.vibCents)*kf;
     p.bendCents+=(pT.bendCents-p.bendCents)*kf;
     p.attackTau+=(pT.attackTau-p.attackTau)*kf;
+    if(this.transMul==null)this.transMul=1;
+    var transTau=pT.transTau||0.07;
+    this.transMul+=(1-this.transMul)*(1-Math.exp(-dt*this.os/transTau));
     /* 管係数を目標へ補間(約25ms)。バルブ操作で管長が変わる
        過渡として物理的にも妥当な時間スケール */
     var tubeTau=pT.tubeTau||0.025;
@@ -1443,7 +1455,7 @@ function createPHYS(){
     }
     }
     /* 肺圧エンベロープ: 奏者の息の立ち上がり/止め方 */
-    var atkTau=this.tonguing?0.035:(p.attackTau||0.085);
+    var atkTau=p.attackTau||0.085;
     var lungTau=this.gateTarget>this.lungEnv?atkTau:0.055;
     if(this._lungTau!==lungTau){this._lungTau=lungTau;this._lungK=1-Math.exp(-dt/lungTau);}
     this.lungEnv+=(this.gateTarget-this.lungEnv)*this._lungK;
@@ -1533,7 +1545,7 @@ function createPHYS(){
       var vibEnv=this.gateTime>0.25?Math.min(1,(this.gateTime-0.25)/0.35):0;
       var cents=(p.vibCents||0)*vibEnv*Math.sin(this.vibPhase)
                +(p.bendCents||0);
-      this._wl=2*Math.PI*p.lipFreq*Math.pow(2,cents/1200);
+      this._wl=2*Math.PI*p.lipFreq*(this.transMul||1)*Math.pow(2,cents/1200);
     }
     var wl=this._wl;
     var dy=this.y-p.y0, zz=this.z;
@@ -1828,7 +1840,7 @@ var SEMI_ADJ={
   9:[[[1.0403,0.362,0.36],[1,0.85,0.6],[1,0.595,0.6]],[1.03,0.85,0.6],[1.015,1.242,0.6],[1.023,1.242,0.6],[[1.0657,1.404,0.36],[1.015,1.08,0.6],[1.015,1.08,0.6]],[[1.201,0.4046,0.612],[1.03,1,0.6],[1.03,1,0.6]],[[1.0282,1.7641,0.36],[0.97,1.15,0.6],[0.9215,1.15,0.6]]],
   10:[[0.94,1,0.6],[0.97,0.85,0.6],[[0.9837,0.6426,0.36],[0.955,1.08,0.6],[0.955,1.08,0.6]],[[0.963,3.3729,1],[0.963,1.242,1],[0.963,1.242,1]],[1,1,1],[1,1.15,0.6],[1.023,1.08,0.6]],
   11:[[[1.1124,1.6652,0.612],[0.9991,2.0355,0.36],[1,1.15,0.6]],[0.97,1,0.6],[0.97,0.85,1],[0.94,0.85,0.6],[[0.97,1.3,0.36],[0.97,1,0.6],[0.97,1,0.6]],[1,1.15,0.6],[1.045,0.782,0.6]],
-  12:[[[0.99,1.9552,0.36],[1.03,1.534,0.36],[1,1,0.6]],[0.998,0.918,0.6],[[0.9894,0.506,0.36],[0.97,1,0.6],[0.97,1,0.6]],[0.97,1,0.6],[[0.9696,0.1138,0.36],[0.98,1.534,0.36],[0.96,1.105,0.6]],[[1,0.6545,0.36],[0.9999,0.3044,0.36],[0.98,0.1884,0.36]],[[0.9831,2.5007,0.6],[0.993,1.377,0.36],[0.993,1.0098,0.6]]],
+  12:[[[0.99,1.9552,0.36],[1.03,1.534,0.36],[1,1,0.6]],[0.998,0.918,0.6],[[0.9894,0.506,0.36],[0.97,1.4,0.6],[0.97,1,0.6]],[0.97,1,0.6],[[0.9696,0.1138,0.36],[0.98,1.534,0.36],[0.96,1.105,0.6]],[[1,0.6545,0.36],[0.9999,0.3044,0.36],[0.98,0.1884,0.36]],[[0.9831,5.0,0.6],[0.993,1.377,0.36],[0.993,1.0098,0.6]]],
 };
 function lipPreset(n,dyn){
   var pr=LIP_PRESET[n];
@@ -1841,10 +1853,19 @@ function lipPreset(n,dyn){
   function ip(a){return a[i]+(a[i+1]-a[i])*t;}
   return {ratio:ip(pr.r),pScale:ip(pr.p),y0:ip(pr.y)/1000};
 }
+var lastDemoHarm=null, transSeq=0;
 function physParams(){
   var dyn=(state.demo&&state.demoDyn!=null)?state.demoDyn:state.dyn;
   var c=computeNow(), mp=MP_PRESETS[settings.mp];
   var target=c.freq, n=Math.max(1,state.harmonic);
+  var transMul=1;
+  if(state.demo){
+    if(lastDemoHarm!=null&&n!==lastDemoHarm&&!state.demoTongue){
+      transSeq++;
+      transMul=n<lastDemoHarm?0.90:1.02;
+    }
+    lastDemoHarm=n;
+  }else lastDemoHarm=null;
   var preset=lipPreset(n,dyn);
   /* 第6倍音は管長（運指）で最適な構えがずれるため、奏者が音ごとに
      調整する分として運指別の校正を掛ける */
@@ -1886,6 +1907,7 @@ function physParams(){
       attackTau:state.tonguing?0.012:0.085,
       tonguing:state.tonguing,
       tongueSeq:tongueSeq, tongueHoldMs:state.demoHoldMs||18,
+      transSeq:transSeq, transMul:transMul, transTau:0.07,
       /* 奏者パラメータの追従速度: 実物の構え変化は数十msで完了する。
          追従が遅いと移行中に別regimeを横切って音が崩れるため、
          デモではタンギング8ms・スラー12ms、管係数も10msで追従させる */
