@@ -432,7 +432,7 @@ footer a{color:#8fe0d4}
 var state = {
   valves:[false,false,false], harmonic:3, dyn:0.55, lip:0.5, oral:0.5,
   tonguing:true, blowing:false, bendCents:0, portamento:false, octaveShift:0,
-  vibCents:8, demo:false, demoDyn:null, demoVib:null
+  vibCents:8, demo:false, demoDyn:null, demoVib:null, demoTongue:false
 };
 var settings = {
   inst:"bach180", mp:"standard", mute:"none", bore:11.66, boreOverride:false,
@@ -1173,6 +1173,11 @@ function createPHYS(){
     this.vibEnv=0; this.vibPhase=0; this.gateTime=0;
     this.lungEnv=0; this.attackTau=0.045; this.valveSeq=0; this.valveNoise=0;
     this.clickLp=0; this.tongueSeq=0; this.tongueDip=0;
+    /* 舌ゲート: 1=開、0=閉。タンギングは「閉じて口腔圧を予圧し、
+       一気に解放する」動作で、単なるアタック時定数の違いではない。
+       tongueHold>0 の間は閉鎖を保ち、解放時にノイズバーストが出る。 */
+    this.tongueOpen=1; this.tongueHold=0; this.tongueBurst=0; this.tonguing=true;
+    this.rawPeak=0; this.rawSum=0; this.rawN=0; this.limN=0;
   }
   Sim.prototype.setTube=function(t){
     if(t.modes){
@@ -1202,17 +1207,32 @@ function createPHYS(){
       if(this.gateTarget>0) this.valveNoise=1; /* 吹奏中のバルブ操作音 */
     }
     if(p.attackTau!=null) this.attackTau=p.attackTau;
+    if(p.tonguing!=null) this.tonguing=!!p.tonguing;
     if(p.tongueSeq!=null&&p.tongueSeq!==this.tongueSeq){
       this.tongueSeq=p.tongueSeq;
-      if(this.gateTarget>0) this.tongueDip=1; /* 舌で一瞬流量を止める */
+      if(this.gateTarget>0){
+        /* 連続タンギング: 舌を約30ms完全に閉じて流量を遮断し、
+           口腔圧を予圧してから解放する。閉鎖が短いと音が分離せず、
+           長いとレガートの流れが切れる。実測の舌接触は数十ms級。 */
+        this.tongueHold=0.030; this.tongueDip=1;
+      }
     }
   };
   Sim.prototype.setGate=function(on){
     if(on&&this.gateTarget===0){
       this.gateTime=0; this.vibEnv=0;
-      /* 舌の後ろには既に息圧がかかっている。口腔圧を予圧しておくと
-         発振の立ち上がりが実物並み(数十ms)になる。 */
-      this.pm=Math.max(this.pm,(this.pT.pLung||3000)*0.45);
+      if(this.tonguing){
+        /* タンギング: 舌で閉じた状態から始め、舌の後ろの口腔圧を
+           肺圧近くまで予圧して、約15ms後に一気に解放する。
+           解放時の圧力パルスと乱流バーストが「舌の感触」を作る。 */
+        this.tongueOpen=0; this.tongueHold=0.008; this.tongueDip=1;
+        this.lungEnv=1;
+        this.pm=Math.max(this.pm,(this.pT.pLung||3000)*0.95);
+      }else{
+        /* 息だけ: 舌は開いたまま、予圧なしで肺圧が緩やかに上がる */
+        this.tongueOpen=1; this.tongueHold=0;
+        this.pm=Math.min(this.pm,(this.pT.pLung||3000)*0.15);
+      }
       this.x=Math.max(this.x,(this.pT.h0||0.0001)*0.5);
     }
     this.gateTarget=on?1:0;
@@ -1239,10 +1259,27 @@ function createPHYS(){
        タンギングでも発振が定常に達するまで60〜100msかかるのが実物で、
        一瞬で立ち上がると電子音に聞こえる。息だけのアタックは更に緩やか。
        リリースは息を止めてから管の残響が減衰する形にする。 */
-    var gTau=this.gateTarget>this.gate?Math.min(0.03,this.attackTau*0.6):0.022;
+    var gTau=this.gateTarget>this.gate?(this.tonguing?0.008:0.045):0.022;
     this.gate+=(this.gateTarget-this.gate)*(1-Math.exp(-dt/gTau));
-    var lungTau=this.gateTarget>this.lungEnv?this.attackTau:0.055;
+    var lungTau=this.gateTarget>this.lungEnv?(this.tonguing?0.012:this.attackTau):0.055;
     this.lungEnv+=(this.gateTarget-this.lungEnv)*(1-Math.exp(-dt/lungTau));
+    /* 舌ゲートの開閉。閉鎖は速く(約6ms)、解放は更に速く(約3.5ms)。
+       保持時間が終わった瞬間に乱流バーストを立てる。 */
+    if(this.tongueHold>0){
+      this.tongueHold-=dt;
+      this.tongueOpen+=(0-this.tongueOpen)*(1-Math.exp(-dt/0.006));
+      if(this.tongueHold<=0&&this.gateTarget>0){
+        this.tongueBurst=1;
+        /* 解放の圧力パルスが唇を押し開く初速。予圧が高いほど大きい。
+           これがないと発振の成長が遅く、舌の解放感が出ない。 */
+        this.v+=0.17*Math.sqrt(Math.max(0.2,this.pm/4000));
+        this.x+=p.h0*0.6;
+      }
+    }else{
+      this.tongueOpen+=(1-this.tongueOpen)*(1-Math.exp(-dt/0.0035));
+    }
+    if(this.tongueBurst>0.001) this.tongueBurst*=Math.exp(-dt/0.018);
+    else this.tongueBurst=0;
     if(this.gateTarget>0) this.gateTime+=dt;
     /* ビブラートは発音直後にはかからず、0.25秒ほど遅れて育つ */
     var vibTarget=(this.gateTarget>0&&this.gateTime>0.22)?1:0;
@@ -1273,14 +1310,16 @@ function createPHYS(){
     var h=Math.max(0,p.h0+this.x);
     var areaQ=p.areaQ==null?1.7:p.areaQ;
     if(this.tongueDip>0.001) this.tongueDip*=Math.exp(-dt/0.028);
-    var A=p.width*h*Math.pow(h/(h+0.00035),areaQ-1)*this.gate*(1-0.82*this.tongueDip);
+    var A=p.width*h*Math.pow(h/(h+0.00035),areaQ-1)*this.gate*this.tongueOpen;
     var dp=this.pm-pmp, U=this.U;
     if(A>1e-10){
       var La=RHO*0.008/A;
       U+=(dp-RHO*U*Math.abs(U)/(2*0.81*A*A))/La*dt;
     } else U*=Math.exp(-dt/0.0002);
     if(!isFinite(U))U=0;
-    U=Math.max(-0.004,Math.min(0.004,U)); this.U=U;
+    /* 流量の物理的上限。平均流量は2〜4e-4 m3/s級で、旧上限0.004は
+       zc*Uで8万Paの波を作り、出力スパイクと音割れの源だった */
+    U=Math.max(-0.0012,Math.min(0.0012,U)); this.U=U;
     /* 息ノイズ: アパーチャ噴流の乱流。振幅は開口面積と噴流速度
        sqrt(2dp/rho) に比例し、管へ注入して共鳴で整形する
        (白色ノイズの直接加算ではない)。発振の種にもなる。 */
@@ -1289,6 +1328,13 @@ function createPHYS(){
     if(!this._noiseA) this._noiseA=1-Math.exp(-2*Math.PI*2800*dt);
     this.noiseLp+=this._noiseA*(white-this.noiseLp);
     var Un=(p.noiseAmp==null?0.6:p.noiseAmp)*A*Math.sqrt(Math.max(0,dp)/RHO)*0.015*this.noiseLp*2.2;
+    /* 舌解放時の乱流バースト: 予圧された空気が狭い開口を一気に抜ける
+       高域ノイズ。管へ注入して共鳴で整形される。振幅は圧力差の
+       平方根に比例し、約18msで減衰する。 */
+    if(this.tongueBurst>0.001){
+      var burstHp=white-this.noiseLp;
+      Un+=this.tongueBurst*burstHp*2.2e-6*Math.sqrt(Math.max(0,dp));
+    }
     if(h<=0) this.dutyClosed++;
     this.dutyN++;
     // 唇運動方程式
@@ -1339,7 +1385,8 @@ function createPHYS(){
     if(!isFinite(this.pm))this.pm=0;
     this.pm=Math.max(-3000,Math.min(25000,this.pm));
     // 管へ送出する波(息ノイズ込み)
-    this.buf[this.wp%L]=tb.zc*(U+Un); this.wp++;
+    Un=Math.max(-0.0006,Math.min(0.0006,Un));
+    this.buf[this.wp%L]=Math.max(-30000,Math.min(30000,tb.zc*(U+Un))); this.wp++;
     this.flowAvg+=U; this.aperAvg+=h; this.pmpAvg+=Math.abs(pmp); this.meterN++;
     this._Uin=U+Un; return pmp;
   };
@@ -1364,10 +1411,12 @@ function createPHYS(){
       md.i+=md.p/md.L*dtm;
       md.p+=(Uin-md.p/md.R-md.i)/md.C*dtm;
       if(!isFinite(md.p)||!isFinite(md.i)){md.p=0;md.i=0;}
+      md.p=Math.max(-15000,Math.min(15000,md.p));
       pBody+=md.g*md.p;
     }
     this.pBody=pBody;
     var y=acc/this.os + (tb.bodyGain==null?0.35:tb.bodyGain)*pBody;
+    y=Math.max(-12000,Math.min(12000,y)); /* マウスピース圧の物理的上限 */
     /* 非線形伝搬(ブラッシネス): 有限振幅波の急峻化を集中定数で近似。
        衝撃波形成距離 xs=rho*c^3/(beta*w*p_amp), beta=(gamma+1)/2=1.2。
        急峻化パラメータ sigma=L/xs が大きい(強奏・高音)ほど波形前縁が
@@ -1381,7 +1430,7 @@ function createPHYS(){
     var xs=RHO*Math.pow(343,3)/(1.2*w0*Math.max(1,pAmp));
     var sigma=(tb.tubeLen||1.48)/xs;
     var eps=Math.min(0.9,2.4*sigma)*(tb.nlGain==null?1:tb.nlGain);
-    var nlRaw=y*Math.abs(y)/1200;
+    var nlRaw=Math.max(-6000,Math.min(6000,y*Math.abs(y)/1200));
     var nlFc=Math.max(80,(tb.f0||300)*1.2);
     if(Math.abs((this._nlFc||0)-nlFc)>1){ this._nlFc=nlFc;
       this._nlA=1-Math.exp(-2*Math.PI*nlFc/this.sr); }
@@ -1414,9 +1463,16 @@ function createPHYS(){
     if(!isFinite(this.hpY)||!isFinite(this.hpX)){ this.hpY=0; this.hpX=0; }
     if(!isFinite(y)) y=0;
     this.hpY=aHp*(this.hpY+y-this.hpX); this.hpX=y;
+    this.hpY=Math.max(-20000,Math.min(20000,this.hpY));
     if(this.prevOut<=0&&this.hpY>0)this.zcCount++;
     this.prevOut=this.hpY;
-    var out=this.hpY*2.2/7500;
+    /* ゲインステージング: hpY(放射圧相当)は定常で数千Pa級になり、
+       旧スケール(2.2/7500)ではリミッタ前ピークが1を大きく超えて
+       波形が平坦化していた(実測: mfでサンプルの6〜8割が飽和)。
+       1/10に下げ、ffでもリミッタ前ピークが概ね0.8未満に収まる
+       ようにする。音量感は後段の固定ゲインで合わせ、ダイナミクス
+       による音量差はモデル自体の圧力差で出す(二重に掛けない)。 */
+    var out=this.hpY*2.2/75000;
     /* バルブ操作音: ピストンの機械音を短い帯域ノイズで。吹奏中のみ、
        音に対して-35dB程度に抑える(聞こえるか聞こえないか程度)。 */
     if(this.valveNoise>0.001){
@@ -1427,16 +1483,24 @@ function createPHYS(){
       this.valveNoise*=Math.exp(-1/(this.sr*0.025));
     }
     if(!isFinite(out))out=0;
-    return 1.1*Math.tanh(out/1.1);   // 安全用ソフトリミッタ(通常はほぼ素通り)
+    /* リミッタ前ピークと作動率の診断(メータ表示・検証用) */
+    this.rawPeak=Math.max(this.rawPeak,Math.abs(out));
+    this.rawSum+=out*out; this.rawN++;
+    if(Math.abs(out)>0.55) this.limN++;
+    return 0.95*Math.tanh(out/0.95);   // 安全用ソフトリミッタ(通常はほぼ素通り)
   };
   Sim.prototype.readMeter=function(elapsed){
     var m={f0:elapsed>0?this.zcCount/elapsed:0,
       flow:this.meterN?this.flowAvg/this.meterN:0,
       aper:this.meterN?this.aperAvg/this.meterN:0,
       pmp:this.meterN?this.pmpAvg/this.meterN:0, pm:this.pm,
-      duty:this.dutyN?this.dutyClosed/this.dutyN:0};
+      duty:this.dutyN?this.dutyClosed/this.dutyN:0,
+      rawPeak:this.rawPeak,
+      rawRms:this.rawN?Math.sqrt(this.rawSum/this.rawN):0,
+      limPct:this.rawN?100*this.limN/this.rawN:0};
     this.zcCount=0;this.flowAvg=0;this.aperAvg=0;this.pmpAvg=0;this.meterN=0;
     this.dutyClosed=0;this.dutyN=0;
+    this.rawPeak=0;this.rawSum=0;this.rawN=0;this.limN=0;
     return m;
   };
   /* 部屋のインパルス応答生成: 鏡像法の初期反射(1次)+指数減衰ノイズ尾。
@@ -1639,9 +1703,12 @@ function physParams(){
       oralF:450*Math.pow(2,state.oral*1.6),
       vibCents:(state.demo&&state.demoVib!=null)?state.demoVib:state.vibCents,
       bendCents:state.bendCents,
-      attackTau:state.tonguing?0.025:0.07,
+      attackTau:state.tonguing?0.012:0.085,
+      tonguing:state.tonguing,
       valveSeq:valveSeq, tongueSeq:tongueSeq,
-      tau:state.portamento?0.14:(state.demo?0.055:0.035) }
+      /* タンギング音符では管長・唇の追従を速くし、舌の解放と
+         音高変化が同時に来るようにする。スラーは緩やかに移る。 */
+      tau:state.portamento?0.14:(state.demo?(state.demoTongue?0.018:0.055):0.035) }
   };
 }
 function applyRoom(){
@@ -1696,12 +1763,16 @@ function ensureAudio(){
   if(AC){ if(AC.state==="suspended") AC.resume(); return; }
   var Ctx = window.AudioContext || window.webkitAudioContext;
   AC = new Ctx({ latencyHint: settings.latency });
+  /* 最終段は安全用リミッタのみ。以前は-18dB/6:1のコンプレッサが
+     常時働いて波形を潰し、音割れの一因になっていた。音量は
+     ゲインステージングで合わせ、ここは-4dBを超えた時だけ働く。 */
   var comp = AC.createDynamicsCompressor();
-  comp.threshold.value=-18; comp.ratio.value=6;
-  master = AC.createGain(); master.gain.value=0.9;
+  comp.threshold.value=-4; comp.ratio.value=12; comp.knee.value=0;
+  comp.attack.value=0.001; comp.release.value=0.12;
+  master = AC.createGain(); master.gain.value=0.85;
   master.connect(comp); comp.connect(AC.destination);
   var verb = AC.createConvolver();
-  var verbGain = AC.createGain(); verbGain.gain.value=0.5;
+  var verbGain = AC.createGain(); verbGain.gain.value=0.35;
   master.verbSend = AC.createGain(); master.verbSend.gain.value=0.1;
   master.verbSend.connect(verb); verb.connect(verbGain); verbGain.connect(comp);
   master.verbGain = verbGain; master.verb = verb;
@@ -1734,6 +1805,15 @@ function partialGain(k, freq){
   var formant = 1 + 0.7*Math.exp(-Math.pow((k*freq-1200)/700,2));
   return roll*formant/Math.sqrt(k);
 }
+/* 物理モデルの出力ゲイン。モデル自体がダイナミクスで圧力を変えるため、
+   ここでは強弱にほぼ比例させず固定寄りにする(二重掛けでffだけ
+   クリップするのを防ぐ)。マイク距離・ミュートの音量差だけ反映。 */
+function physGainValue(dyn,mic,mute){
+  return 1.45*(0.82+0.30*dyn)*mic.gain*Math.max(0.45,mute.gain);
+}
+function verbSendValue(mic){
+  return Math.min(0.55,mic.verb*((master&&master.roomWet||0)/0.16));
+}
 function startVoice(){
   ensureAudio();
   ensurePhys();
@@ -1742,8 +1822,8 @@ function startVoice(){
     sendPhys();
     var mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
     physGain.gain.setTargetAtTime(
-      (0.35+state.dyn*0.9)*mic.gain*Math.max(0.45,mute.gain),AC.currentTime,0.03);
-    master.verbSend.gain.setTargetAtTime(mic.verb*((master.roomWet||0)/0.16),AC.currentTime,0.1);
+      physGainValue(state.dyn,mic,mute),AC.currentTime,0.03);
+    master.verbSend.gain.setTargetAtTime(verbSendValue(mic),AC.currentTime,0.1);
     return;
   }
   if(voice) { updateVoice(true); return; }
@@ -1758,7 +1838,7 @@ function startVoice(){
   for(var k=1;k<=14;k++){
     var o=AC.createOscillator(); o.type="sine";
     o.frequency.value=c.freq*k;
-    var g=AC.createGain(); g.gain.value=partialGain(k,c.freq)*0.16;
+    var g=AC.createGain(); g.gain.value=partialGain(k,c.freq)*0.055;
     o.connect(g); g.connect(amp); o.start();
     oscs.push(o); gains.push(g);
   }
@@ -1773,15 +1853,15 @@ function startVoice(){
   lfo.connect(lfoG); lfo.start();
   oscs.forEach(function(o,k){ var dg=AC.createGain(); dg.gain.value=(k+1); lfoG.connect(dg); dg.connect(o.detune); });
   voice={ amp:amp, filt:filt, hp:hp, peak:peak, oscs:oscs, gains:gains, noise:noise, ng:ng, lfo:lfo, lfoG:lfoG };
-  var atk = state.tonguing ? 0.028 : 0.16;
+  var atk = state.tonguing ? 0.014 : 0.18;
   amp.gain.setValueAtTime(0,t);
-  amp.gain.linearRampToValueAtTime(voiceLevel(), t+atk);
-  if(state.tonguing) amp.gain.linearRampToValueAtTime(voiceLevel()*0.92, t+atk+0.05);
+  amp.gain.linearRampToValueAtTime(voiceLevel()*(state.tonguing?1.12:1), t+atk);
+  if(state.tonguing) amp.gain.linearRampToValueAtTime(voiceLevel()*0.94, t+atk+0.06);
   updateVoice(true);
 }
 function voiceLevel(){
   var mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
-  return (0.25+state.dyn*0.85)*mic.gain*mute.gain;
+  return (0.16+state.dyn*0.42)*mic.gain*mute.gain;
 }
 function updateVoice(immediate){
   if(physReady&&physNode&&AC){
@@ -1790,8 +1870,8 @@ function updateVoice(immediate){
     if(state.blowing){
       var mic2=MIC_PRESETS[settings.mic], mute2=MUTE_FX[settings.mute];
       physGain.gain.setTargetAtTime(
-        (0.35+state.dyn*0.9)*mic2.gain*Math.max(0.45,mute2.gain),AC.currentTime,0.05);
-      master.verbSend.gain.setTargetAtTime(mic2.verb*((master.roomWet||0)/0.16),AC.currentTime,0.1);
+        physGainValue(state.dyn,mic2,mute2),AC.currentTime,0.05);
+      master.verbSend.gain.setTargetAtTime(verbSendValue(mic2),AC.currentTime,0.1);
     }
     return;
   }
@@ -1803,7 +1883,7 @@ function updateVoice(immediate){
     o.frequency.cancelScheduledValues(t);
     o.frequency.setTargetAtTime(c.freq*(k+1), t, glide/3);
     o.detune.setTargetAtTime(detune, t, 0.03);
-    voice.gains[k].gain.setTargetAtTime(partialGain(k+1,c.freq)*0.16, t, 0.05);
+    voice.gains[k].gain.setTargetAtTime(partialGain(k+1,c.freq)*0.055, t, 0.05);
   });
   var mp=MP_PRESETS[settings.mp], mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
   var bright = 0.55+state.dyn*0.9+mp.bright+mic.bright+mute.bright;
@@ -1813,7 +1893,7 @@ function updateVoice(immediate){
   voice.peak.gain.setTargetAtTime(mute.peak?7:0, t, 0.05);
   voice.ng.gain.setTargetAtTime(0.01+state.dyn*0.025, t, 0.05);
   voice.lfoG.gain.setTargetAtTime(state.vibCents, t, 0.1);
-  master.verbSend.gain.setTargetAtTime(mic.verb*((master.roomWet||0)/0.16), t, 0.1);
+  master.verbSend.gain.setTargetAtTime(verbSendValue(mic), t, 0.1);
   if(state.blowing) voice.amp.gain.setTargetAtTime(voiceLevel(), t, 0.05);
 }
 function stopVoice(){
@@ -2291,8 +2371,8 @@ function playDemo(name,btn){
     if(i>=demo.notes.length){ stopDemo(); return; }
     var n=demo.notes[i], idx=i; i++;
     try{
-      state.demoDyn=n[2]; state.demoVib=n[3];
-      if(n[4]&&idx>0) tongueSeq++; /* タンギングは舌で流量を一瞬止める */
+      state.demoDyn=n[2]; state.demoVib=n[3]; state.demoTongue=!!n[4];
+      if(n[4]&&idx>0) tongueSeq++; /* タンギングは舌で流量を遮断して解放する */
       setNote(n[0]);
       if(!state.blowing) setBlowing(true); else updateVoice();
     }catch(e){ if(window.console)console.warn("demo step",e&&e.message); }
@@ -2606,7 +2686,10 @@ function init(){
   },{rootMargin:"300px"}).observe($("view3d"));
 }
 document.addEventListener("DOMContentLoaded",function(){
-  try{ init(); }
+  try{ init();
+    /* スペース埋め込み側へ表示成功を通知（単体表示では無害） */
+    if(window.parent!==window){ try{ window.parent.postMessage({type:"vtrumpet-ready"},"*"); }catch(e){} }
+  }
   catch(e){
     var boot=$("bootMsg");
     if(boot) boot.textContent="読み込みで問題が発生しました。再読み込みしてください。";
