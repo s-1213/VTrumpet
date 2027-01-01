@@ -6,7 +6,10 @@
 <title>VTrumpet — バーチャルトランペット</title>
 <meta name="description" content="B♭トランペットの運指・倍音・アンブシュアを物理的に理解するための学習ツール">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- フォントは描画をブロックしないよう非同期読み込み（WebViewで真っ白にならないため） -->
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   --bg:#241a13; --panel:#2e2118; --panel2:#38281c; --paper:#f3e9d7; --paper2:#e9dbc2;
@@ -160,6 +163,7 @@ footer a{color:#8fe0d4}
 </style>
 </head>
 <body>
+<div id="bootMsg" role="status" style="padding:28px 18px;color:var(--cream-dim);font-size:14px">VTrumpet を読み込んでいます…</div>
 <div class="wrap">
 <header>
   <h1>VTrumpet<span class="sub">バーチャルトランペット（B♭管）</span></h1>
@@ -417,7 +421,7 @@ footer a{color:#8fe0d4}
   推定値と明記した数値は実測ではなく、練習時の目安としてください。</p>
 </footer>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- three.js は初期表示をブロックしないよう、3D表示に近づいた時点で動的に読み込む -->
 <script>
 "use strict";
 /* ============ 状態 ============ */
@@ -1142,8 +1146,9 @@ function createPHYS(){
     this.buf=new Float64Array(16384); this.wp=0;
     this.lp=0; this.x=0; this.v=0; this.pm=0; this.U=0;
     this.gate=0; this.gateTarget=0; this.t=0;
-    this.tube={f1:117,refl:0.90,bellFc:1200,zc:2.0e7,dfac:1.40,
-               micAngle:0,micDist:0.3,bellR:0.061,tubeLen:1.48,bodyGain:0.55,nlGain:1};
+    this.tube={f1:117,f0:351,refl:0.90,bellFc:1200,zc:2.0e7,dfac:1.40,
+               micAngle:0,micDist:0.3,bellR:0.061,tubeLen:1.48,bodyGain:0.55,
+               bodyFb:0.03,nlGain:1,radFc:600};
     this.modes=[]; this.seed=22222; this.noiseLp=0;
     this.lp2=0; this.Uo=0; this.qo=0; this.pRms=0;
     this.rad={x1:0,x2:0,y1:0,y2:0,fc:0};
@@ -1188,7 +1193,12 @@ function createPHYS(){
     p.areaQ=pT.areaQ; p.contactK=pT.contactK; p.preload=pT.preload;
     p.vibCents=pT.vibCents; p.bendCents=pT.bendCents;
     ["f1","f0","refl","bellFc","zc","dfac","micAngle","micDist","bellR","tubeLen","bodyGain","bodyFb","nlGain","radFc"]
-      .forEach(function(k2){ if(tbT[k2]!=null) tb[k2]+=(tbT[k2]-tb[k2])*kk; });
+      .forEach(function(k2){ if(tbT[k2]!=null){
+        /* 初期値が無い項目を補間するとNaNになり出力が無音化するため、
+           未設定・非有限の場合は目標値をそのまま入れる */
+        if(tb[k2]==null||!isFinite(tb[k2])) tb[k2]=tbT[k2];
+        else tb[k2]+=(tbT[k2]-tb[k2])*kk;
+      } });
     var gTau=this.gateTarget>this.gate?0.012:0.008;
     if(this._gTau!==gTau){ this._gTau=gTau; this._gk=1-Math.exp(-dt/gTau); }
     this.gate+=(this.gateTarget-this.gate)*this._gk;
@@ -1284,7 +1294,7 @@ function createPHYS(){
       var md=this.modes[mi];
       md.i+=md.p/md.L*dtm;
       md.p+=(Uin-md.p/md.R-md.i)/md.C*dtm;
-      if(!isFinite(md.p)){md.p=0;md.i=0;}
+      if(!isFinite(md.p)||!isFinite(md.i)){md.p=0;md.i=0;}
       pBody+=md.g*md.p;
     }
     this.pBody=pBody;
@@ -1331,7 +1341,9 @@ function createPHYS(){
        高次倍音が相対的に強く出る。ただしマイクは30cmの近距離で
        完全な遠方微分にはならないため、遮断はベル放射のカットオフ
        c/(2πa)≈900Hzより低めの1次ハイパスで近似する。 */
-    var fcHp=tb.radFc==null?600:tb.radFc, aHp=1/(1+2*Math.PI*fcHp/this.sr);
+    var fcHp=tb.radFc==null||!isFinite(tb.radFc)?600:tb.radFc, aHp=1/(1+2*Math.PI*fcHp/this.sr);
+    if(!isFinite(this.hpY)||!isFinite(this.hpX)){ this.hpY=0; this.hpX=0; }
+    if(!isFinite(y)) y=0;
     this.hpY=aHp*(this.hpY+y-this.hpX); this.hpX=y;
     if(this.prevOut<=0&&this.hpY>0)this.zcCount++;
     this.prevOut=this.hpY;
@@ -1582,8 +1594,13 @@ function ensurePhys(){
     physNode.port.onmessage=function(e){
       if(e.data&&e.data.type==="meter"){ physMeter=e.data; needsRender=true; } };
     physReady=true;
+    /* Worklet読み込み中に鳴らしていた加算合成フォールバックを必ず止める。
+       止めないと物理モデルと二重に鳴り、離しても鳴りっぱなしになる。 */
+    killAdditiveVoice(0.03);
     if(state.blowing) startVoice();
-  }).catch(function(e){ physFailed=true; if(window.console)console.warn("phys worklet unavailable",e&&e.message); });
+    else { sendPhys(); physGain.gain.setTargetAtTime(0,AC.currentTime,0.03); }
+  }).catch(function(e){ physFailed=true; if(window.console)console.warn("phys worklet unavailable",e&&e.message);
+    if(state.blowing&&!voice) startVoice(); });
 }
 function ensureAudio(){
   if(AC){ if(AC.state==="suspended") AC.resume(); return; }
@@ -1599,6 +1616,25 @@ function ensureAudio(){
   master.verbSend.connect(verb); verb.connect(verbGain); verbGain.connect(comp);
   master.verbGain = verbGain; master.verb = verb;
   applyRoom();
+  /* iframe埋め込み等では生成直後suspendedのことがある。ユーザー操作の中でresumeする */
+  if(AC.state==="suspended") AC.resume();
+}
+/* 加算合成フォールバックを確実に止める（物理モデルと排他にする） */
+function killAdditiveVoice(fadeTau){
+  if(!voice||!AC) { voice=null; return; }
+  var v=voice; voice=null;
+  var t=AC.currentTime;
+  try{
+    v.amp.gain.cancelScheduledValues(t);
+    v.amp.gain.setTargetAtTime(0,t,fadeTau||0.045);
+  }catch(e){}
+  setTimeout(function(){
+    v.oscs.forEach(function(o){try{o.stop();}catch(e){}});
+    try{v.noise.stop();}catch(e){}
+    try{v.lfo.stop();}catch(e){}
+    try{v.lfoG.disconnect();}catch(e){}
+    try{v.amp.disconnect();}catch(e){}
+  },300);
 }
 function partialGain(k, freq){
   var mp=MP_PRESETS[settings.mp], mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
@@ -1612,6 +1648,7 @@ function startVoice(){
   ensureAudio();
   ensurePhys();
   if(physReady&&physNode){
+    killAdditiveVoice(0.03);
     sendPhys();
     var mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
     physGain.gain.setTargetAtTime(
@@ -1645,7 +1682,7 @@ function startVoice(){
   var lfoG=AC.createGain(); lfoG.gain.value=0;
   lfo.connect(lfoG); lfo.start();
   oscs.forEach(function(o,k){ var dg=AC.createGain(); dg.gain.value=(k+1); lfoG.connect(dg); dg.connect(o.detune); });
-  voice={ amp:amp, filt:filt, hp:hp, peak:peak, oscs:oscs, gains:gains, noise:noise, ng:ng, lfoG:lfoG };
+  voice={ amp:amp, filt:filt, hp:hp, peak:peak, oscs:oscs, gains:gains, noise:noise, ng:ng, lfo:lfo, lfoG:lfoG };
   var atk = state.tonguing ? 0.028 : 0.16;
   amp.gain.setValueAtTime(0,t);
   amp.gain.linearRampToValueAtTime(voiceLevel(), t+atk);
@@ -1658,6 +1695,7 @@ function voiceLevel(){
 }
 function updateVoice(immediate){
   if(physReady&&physNode&&AC){
+    if(voice) killAdditiveVoice(0.03);
     sendPhys();
     if(state.blowing){
       var mic2=MIC_PRESETS[settings.mic], mute2=MUTE_FX[settings.mute];
@@ -1689,21 +1727,12 @@ function updateVoice(immediate){
   if(state.blowing) voice.amp.gain.setTargetAtTime(voiceLevel(), t, 0.05);
 }
 function stopVoice(){
-  if(physReady&&physNode&&AC){
-    sendPhys();
-    physGain.gain.setTargetAtTime(0,AC.currentTime,0.06);
-    return;
+  /* 物理モデルと加算合成の両方を必ず止める（片方だけ止めると鳴りっぱなしになる） */
+  if(physNode&&AC){
+    sendPhys(); /* gate=false が送られる */
+    if(physGain) physGain.gain.setTargetAtTime(0,AC.currentTime,0.06);
   }
-  if(!voice||!AC) return;
-  var v=voice; voice=null;
-  var t=AC.currentTime;
-  v.amp.gain.cancelScheduledValues(t);
-  v.amp.gain.setTargetAtTime(0,t,0.045);
-  setTimeout(function(){
-    v.oscs.forEach(function(o){try{o.stop();}catch(e){}});
-    try{v.noise.stop();}catch(e){}
-    v.amp.disconnect();
-  },260);
+  killAdditiveVoice(0.045);
 }
 
 /* ============ UI ============ */
@@ -1726,7 +1755,15 @@ function buildControls(){
     b.addEventListener("click",function(){ setHarmonic(n); });
     $("hstrip").appendChild(b); stripCells.push(b);
   })(n);
-  [[54,59],[60,71],[72,83],[84,96]].forEach(function(range,gi){
+}
+/* 運指表は画面下部なので初期表示後にアイドル時へ遅延させる。
+   モバイルWebViewで固まらないよう、1オクターブずつ分割して構築する */
+function buildChart(done){
+  if(chartBtns.length){ if(done)done(); return; }
+  var ranges=[[54,59],[60,71],[72,83],[84,96]], gi=0;
+  var idle=window.requestIdleCallback||function(fn){ return setTimeout(fn,30); };
+  (function chunk(){
+    var range=ranges[gi];
     var group=document.createElement("div"); group.className="cgroup";
     var lab=document.createElement("div"); lab.className="cgroup-lab";
     lab.textContent=noteName(range[0]).text+"–"+noteName(range[1]).text;
@@ -1743,7 +1780,10 @@ function buildControls(){
     })(midi);
     group.appendChild(grid);
     $("chart").appendChild(group);
-  });
+    gi++;
+    if(gi<ranges.length) idle(chunk,{timeout:1200});
+    else if(done) done();
+  })();
 }
 function fingeringButton(midi,f,isMain){
   var c=compute(f.valves,f.harmonic);
@@ -1875,6 +1915,7 @@ var KEYMAP={};
 "zsxdcvgbhnjm".split("").forEach(function(ch,i){ KEYMAP[ch]=[0,1,2,3,4,5,6,7,8,9,10,11][i]; });
 "q2w3er5t6y7u".split("").forEach(function(ch,i){ KEYMAP[ch]=12+[0,1,2,3,4,5,6,7,8,9,10,11][i]; });
 var heldNotes=[];
+var heldKeys={}; /* key -> midi（押下中にオクターブ移動しても離したとき対応がずれない） */
 function noteOn(midi){
   heldNotes=heldNotes.filter(function(m){return m!==midi;});
   heldNotes.push(midi);
@@ -1898,15 +1939,21 @@ function initKeyboard(){
     if(key===" "){ e.preventDefault(); setBlowing(true); return; }
     if(key==="j"||key==="k"||key==="l"){ toggleValve("jkl".indexOf(key)); return; }
     if(key in KEYMAP){
-      noteOn(60+state.octaveShift*12+KEYMAP[key]);
+      var midi=60+state.octaveShift*12+KEYMAP[key];
+      heldKeys[key]=midi;
+      noteOn(midi);
     }
   });
   document.addEventListener("keyup",function(e){
     var key=e.key.toLowerCase();
     if(key==="shift"){ state.portamento=false; return; }
     if(key==="arrowdown"){ state.bendCents=0; updateVoice(); return; }
-    if(key===" "){ setBlowing(false); return; }
-    if(key in KEYMAP) noteOff(60+state.octaveShift*12+KEYMAP[key]);
+    if(key===" "){ if(!heldNotes.length&&!state.demo) setBlowing(false); return; }
+    if(key in KEYMAP){
+      var midi=(key in heldKeys)?heldKeys[key]:60+state.octaveShift*12+KEYMAP[key];
+      delete heldKeys[key];
+      noteOff(midi);
+    }
   });
   var bendTimer=null;
   window.addEventListener("wheel",function(e){
@@ -1916,7 +1963,11 @@ function initKeyboard(){
     clearTimeout(bendTimer);
     bendTimer=setTimeout(function(){ state.bendCents=0; updateVoice(); },450);
   },{passive:true});
-  window.addEventListener("blur",function(){ heldNotes=[]; if(!state.demo) setBlowing(false); });
+  window.addEventListener("blur",function(){ heldNotes=[]; heldKeys={}; if(!state.demo) setBlowing(false); });
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ heldNotes=[]; heldKeys={};
+      if(state.demo) stopDemo(); else setBlowing(false); }
+  });
 }
 
 /* ============ 設定・図・寸法 ============ */
@@ -2058,9 +2109,27 @@ function initSettings(){
     state.tonguing=false; $("tgBreath").setAttribute("aria-pressed","true");
     $("tgTongue").setAttribute("aria-pressed","false"); });
   var bb=$("blowBtn");
-  bb.addEventListener("pointerdown",function(e){ e.preventDefault(); bb.setPointerCapture(e.pointerId); setBlowing(true); });
+  var blowPointerId=null;
+  function blowRelease(){
+    blowPointerId=null;
+    if(!heldNotes.length&&!state.demo) setBlowing(false);
+  }
+  bb.addEventListener("pointerdown",function(e){
+    e.preventDefault();
+    blowPointerId=e.pointerId;
+    try{ bb.setPointerCapture(e.pointerId); }catch(err){}
+    setBlowing(true);
+  });
   ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){
-    bb.addEventListener(ev,function(){ if(!heldNotes.length&&!state.demo) setBlowing(false); }); });
+    bb.addEventListener(ev,function(e){
+      if(blowPointerId!==null&&e.pointerId!==undefined&&e.pointerId!==blowPointerId) return;
+      blowRelease();
+    }); });
+  /* キャプチャを取りこぼしても止まるよう、window側でも受ける */
+  ["pointerup","pointercancel"].forEach(function(ev){
+    window.addEventListener(ev,function(e){
+      if(blowPointerId!==null&&e.pointerId===blowPointerId) blowRelease();
+    }); });
   bb.addEventListener("contextmenu",function(e){e.preventDefault();});
 }
 
@@ -2104,21 +2173,25 @@ var DEMOS={
 var demoTimer=null;
 function stopDemo(){
   if(demoTimer) clearTimeout(demoTimer);
-  demoTimer=null; state.demo=false;
+  demoTimer=null; state.demo=false; demoName=null;
   document.querySelectorAll(".demo-btn").forEach(function(b){ b.classList.remove("playing"); });
   if(!heldNotes.length) setBlowing(false);
 }
+var demoName=null;
 function playDemo(name,btn){
-  if(state.demo){ stopDemo(); return; }
+  if(state.demo&&demoName===name){ stopDemo(); return; }
+  if(state.demo) stopDemo(); /* 別曲タップは切り替え */
   var demo=DEMOS[name], i=0, beat=60000/demo.tempo;
-  state.demo=true; btn.classList.add("playing");
-  ensureAudio();
+  state.demo=true; demoName=name; btn.classList.add("playing");
+  ensureAudio(); ensurePhys();
   (function step(){
-    if(!state.demo) return;
+    if(!state.demo||demoName!==name) return;
     if(i>=demo.notes.length){ stopDemo(); return; }
     var n=demo.notes[i++];
-    setNote(n[0]);
-    if(!state.blowing) setBlowing(true); else updateVoice();
+    try{
+      setNote(n[0]);
+      if(!state.blowing) setBlowing(true); else updateVoice();
+    }catch(e){ if(window.console)console.warn("demo step",e&&e.message); }
     demoTimer=setTimeout(step,n[1]*beat);
   })();
 }
@@ -2294,11 +2367,23 @@ function update3DValves(){
     p.position.y += (target-p.position.y)*0.35;
   });
 }
+var threeLoading=false;
 function init3D(){
   var box=$("view3d");
   if(typeof THREE==="undefined"){
-    box.insertAdjacentHTML("beforeend",
-      '<p style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--cream-dim);font-size:13px">3D表示を読み込めませんでした（ネットワーク接続を確認してください）</p>');
+    /* three.jsは初期表示をブロックしないよう、ここで初めて読み込む */
+    if(threeLoading) return;
+    threeLoading=true;
+    var msg=document.createElement("p");
+    msg.id="threeMsg";
+    msg.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--cream-dim);font-size:13px;margin:0";
+    msg.textContent="3D表示を読み込んでいます…";
+    box.appendChild(msg);
+    var s=document.createElement("script");
+    s.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+    s.onload=function(){ msg.remove(); init3D(); };
+    s.onerror=function(){ msg.textContent="3D表示を読み込めませんでした（ネットワーク接続を確認してください）"; };
+    document.head.appendChild(s);
     return;
   }
   var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -2395,19 +2480,32 @@ function init(){
   initMidi();
   initDemo();
   $("instDesc").textContent=INSTRUMENTS[settings.inst].desc;
-  drawMpSvg();
-  drawMicSvg();
-  buildDimTable();
   refresh();
   requestAnimationFrame(loop);
   window.addEventListener("resize",applyFigureScale);
-  /* 3Dは表示に近づいてから初期化（初期表示を軽くする） */
+  var boot=$("bootMsg"); if(boot) boot.remove();
+  /* 画面下部の重い構築（運指表・寸法表・図）はアイドル時に遅延させる */
+  var idle=window.requestIdleCallback||function(fn){ return setTimeout(fn,60); };
+  idle(function(){
+    drawMpSvg();
+    drawMicSvg();
+    buildDimTable();
+    buildChart(function(){ refresh(); });
+  },{timeout:1500});
+  /* 3Dは表示に近づいてから初期化（three.jsもその時点で読み込む） */
   var started=false;
   new IntersectionObserver(function(en,obs){
     if(en[0].isIntersecting&&!started){ started=true; init3D(); obs.disconnect(); }
   },{rootMargin:"300px"}).observe($("view3d"));
 }
-document.addEventListener("DOMContentLoaded",init);
+document.addEventListener("DOMContentLoaded",function(){
+  try{ init(); }
+  catch(e){
+    var boot=$("bootMsg");
+    if(boot) boot.textContent="読み込みで問題が発生しました。再読み込みしてください。";
+    if(window.console) console.error(e);
+  }
+});
 </script>
 </body>
 </html>
