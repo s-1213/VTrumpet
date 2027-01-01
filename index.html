@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>VTrumpet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --desk:#2b2019; --desk2:#241a13; --paper:#f3ead6; --paper2:#ece0c6;
+    --ink:#2e241a; --ink-soft:#6b5a44; --brass:#b8862b; --brass-hi:#d9ab45;
+    --brass-deep:#8a641c; --patina:#2e6f6a; --rose:#b96a5e; --red:#8c3b2e;
+    --line:#cbbd9c;
+  }
+  html{background:var(--desk2)}
+  body{
+    margin:0; color:var(--paper);
+    font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+    background:var(--desk);
+  }
+  [hidden]{display:none!important}
+  .wrap{max-width:1260px;margin:0 auto;padding:10px 14px 12px}
+  /* ---- header / tabs ---- */
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 2px 10px}
+  header h1{font-family:"Shippori Mincho B1",serif;font-size:23px;margin:0;letter-spacing:.04em}
+  header h1 .bb{color:var(--brass-hi)}
+  header .keys{font-size:12px;color:#cdbfa4;margin-left:auto}
+  header .keys b{color:var(--paper);font-weight:700}
+  .tabs{display:flex;gap:6px}
+  .tabs button{
+    min-height:38px;padding:0 16px;border:1.5px solid var(--brass-deep);border-radius:3px;
+    background:transparent;color:#e8dcc0;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;
+  }
+  .tabs button[aria-selected="true"]{background:var(--brass);color:#fff6dd}
+  /* ---- dashboard ---- */
+  .dash{display:grid;grid-template-columns:282px 1fr;gap:10px;align-items:stretch}
+  .paper{
+    background:var(--paper);color:var(--ink);border-radius:3px;
+    box-shadow:0 3px 10px rgba(0,0,0,.45);padding:12px 14px;
+  }
+  .paper h2{
+    font-family:"Shippori Mincho B1",serif;font-size:15px;margin:0 0 8px;
+    border-bottom:1px solid var(--line);padding-bottom:5px;letter-spacing:.06em;
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  }
+  .paper h2 .sub{font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;color:var(--ink-soft);letter-spacing:0}
+  svg{display:block;width:100%}
+  .svg-lab{font-size:12px;fill:var(--ink-soft);font-family:"Zen Kaku Gothic New",sans-serif}
+  .svg-lab-b{font-size:12.5px;fill:var(--ink);font-weight:700;font-family:"Zen Kaku Gothic New",sans-serif}
+  .note{font-size:11.5px;color:var(--ink-soft);margin:8px 0 0;line-height:1.55}
+  /* note panel */
+  #staff{height:88px}
+  .readout{display:flex;gap:14px;align-items:flex-start;margin:2px 0 10px}
+  .readout .big{font-family:"Shippori Mincho B1",serif;font-size:34px;font-weight:800;line-height:1.05;white-space:nowrap}
+  .readout .big small{display:block;font-size:11px;color:var(--ink-soft);font-weight:600}
+  .readout dl{margin:0;display:grid;grid-template-columns:auto auto;gap:1px 10px;font-size:12.5px}
+  .readout dt{color:var(--ink-soft)}
+  .readout dd{margin:0;font-variant-numeric:tabular-nums;font-weight:700}
+  .cents-flat{color:var(--patina)} .cents-sharp{color:var(--red)}
+  .hstrip{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;flex:1;min-width:0}
+  .hcell{
+    display:flex;flex-direction:column;align-items:center;gap:0;border:1.5px solid var(--line);background:transparent;
+    border-radius:3px;cursor:pointer;padding:3px 2px;color:var(--ink);font-family:inherit;
+    text-align:center;min-height:44px;min-width:0;
+  }
+  .hcell .n{font-size:10px;color:var(--ink-soft);white-space:nowrap}
+  .hcell .nm{font-family:"Shippori Mincho B1",serif;font-size:15px;font-weight:800;line-height:1.15;white-space:nowrap}
+  .hcell .c{font-size:10px;font-variant-numeric:tabular-nums;color:var(--ink-soft);white-space:nowrap}
+  .hcell[aria-pressed="true"]{border-color:var(--brass-deep);background:var(--paper2);box-shadow:inset 0 0 0 1.5px var(--brass-deep)}
+  /* viz panel — 暗い地に解剖図が浮かぶ */
+  .emb-panel{background:#3a171d;color:#f0e2d2}
+  .emb-panel h2{border-bottom-color:rgba(240,226,210,.25)}
+  .emb-panel h2 .sub,.emb-panel .note{color:#c9a893}
+  .emb-panel .svg-lab{fill:#d8bda6}
+  .emb-panel .svg-lab-b{fill:#f0e2d2}
+  .emb-panel .tube-head{border-top-color:rgba(240,226,210,.25)}
+  .emb-panel .tube-head .sub{color:#c9a893}
+  .emb-row{display:flex;gap:8px;align-items:flex-start}
+  .emb-row figure{margin:0;min-width:0}
+  .emb-row .fig-side{flex:1.58}
+  .emb-row .fig-front{flex:1}
+  .emb-row figcaption{text-align:center;font-size:11.5px;color:#c9a893;margin-top:1px}
+  .mini-btn{border:1.2px solid #c98a72;background:transparent;border-radius:3px;
+    color:#f0e2d2;font-family:inherit;font-size:11px;font-weight:700;padding:2px 8px;cursor:pointer;min-height:26px}
+  .mini-btn[aria-pressed="true"]{background:var(--brass);color:#fff6dd}
+  #muscleInfo{display:block;min-height:15px;font-size:11px;color:#f0e2d2}
+  #emb,#front{height:306px}
+  .emb-readout{
+    display:flex;flex-wrap:wrap;gap:6px 34px;align-items:baseline;
+    border-top:1px solid rgba(240,226,210,.25);margin-top:8px;padding-top:8px;
+  }
+  .emb-readout .ro{display:flex;align-items:baseline;gap:10px}
+  .emb-readout .ro .lab{font-size:13px;color:#e6d3bd}
+  .emb-readout .ro .num{font-size:27px;font-weight:700;color:#8fe0d4;font-variant-numeric:tabular-nums;line-height:1}
+  .emb-readout .ro .num small{font-size:13px;font-weight:500}
+  .emb-readout .est{font-size:11px;color:#c9a893;margin-left:auto}
+  .lab-short,.only-mobile{display:none}
+  .tube-head{
+    font-family:"Shippori Mincho B1",serif;font-size:15px;letter-spacing:.06em;
+    border-top:1px solid var(--line);margin-top:8px;padding-top:7px;
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .tube-head .sub{font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;color:var(--ink-soft)}
+  #tube{height:162px}
+  #tuneNote{margin-top:2px;min-height:18px}
+  /* gauge panel */
+  .gauges{display:grid;grid-template-columns:1fr 1fr;gap:11px 16px;margin-top:4px}
+  .gauge .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--ink-soft)}
+  .gauge .val{font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+  .gauge .val small{font-size:11px;color:var(--ink-soft);font-weight:500}
+  .bar{height:8px;background:var(--paper2);border:1px solid var(--line);border-radius:2px;margin-top:3px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--brass);width:0}
+  .bar.patina i{background:var(--patina)}
+  .dyn{display:flex;align-items:center;gap:10px;margin-top:13px;font-size:13px}
+  .dyn output{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:16px;min-width:30px;text-align:right}
+  input[type=range]{flex:1;accent-color:var(--brass-deep);min-height:36px;min-width:0}
+  .seg{display:flex;border:1.5px solid var(--brass-deep);border-radius:3px;overflow:hidden;margin-top:10px}
+  .seg button{
+    flex:1;border:none;background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;
+    font-size:13px;font-weight:700;padding:0 8px;min-height:42px;
+  }
+  .seg button[aria-pressed="true"]{background:var(--brass);color:#fff6dd}
+  /* ---- bottom control bar ---- */
+  .bottombar{
+    display:flex;align-items:center;gap:14px;margin-top:10px;padding:9px 14px;
+  }
+  .pistons{display:flex;gap:16px}
+  .piston{
+    border:none;background:none;cursor:pointer;padding:0;
+    display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);
+    font-family:inherit;-webkit-tap-highlight-color:transparent;
+  }
+  .piston .cap{
+    width:56px;height:56px;border-radius:50%;display:grid;place-items:center;
+    background:var(--brass-hi);border:3px solid var(--brass-deep);
+    font-family:"Shippori Mincho B1",serif;font-size:21px;font-weight:800;color:#3d2c0d;
+    box-shadow:inset 0 0 0 5px #e6c877, inset 0 0 0 7px var(--brass);
+    transition:transform .06s ease, background .06s ease;
+  }
+  .piston .stem{width:9px;height:9px;background:var(--brass-deep);transition:height .06s ease}
+  .piston .key{font-size:10.5px;color:var(--ink-soft)}
+  .piston[aria-pressed="true"] .cap{background:var(--brass);transform:translateY(7px);color:#fff6dd}
+  .piston[aria-pressed="true"] .stem{height:3px}
+  .blow{
+    flex:0 0 190px;min-height:62px;border:none;border-radius:3px;cursor:pointer;
+    background:var(--red);color:#fdf3e3;font-family:"Shippori Mincho B1",serif;
+    font-size:20px;font-weight:800;letter-spacing:.14em;touch-action:none;
+    -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  }
+  .blow.blowing{background:#6e2b20}
+  .blow small{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:11px;font-weight:500;letter-spacing:.02em;opacity:.85}
+  button:focus-visible{outline:3px solid var(--patina);outline-offset:2px}
+  /* ---- chart: 音名とドット図だけ。大きいドット=通常運指、小さいドット=代え指 ---- */
+  .chart-legend{font-size:11.5px;color:var(--ink-soft);margin:0 0 10px}
+  .cgroup{margin-bottom:14px}
+  .cgroup:last-child{margin-bottom:2px}
+  .cgroup-lab{
+    font-family:"Shippori Mincho B1",serif;font-size:13px;font-weight:800;letter-spacing:.05em;
+    color:var(--ink-soft);border-bottom:1px solid var(--line);padding-bottom:3px;margin-bottom:7px;
+  }
+  .cgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:7px}
+  .ccell{
+    border:1.5px solid var(--line);border-radius:3px;padding:5px 3px 4px;
+    display:flex;flex-direction:column;align-items:stretch;min-width:0;
+  }
+  .ccell.cur{border-color:var(--brass-deep);background:var(--paper2);box-shadow:inset 0 0 0 1.5px var(--brass-deep)}
+  .fmain,.falt{
+    border:none;background:transparent;cursor:pointer;color:var(--ink);font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;border-radius:3px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .fmain{gap:4px;padding:2px 0 5px;min-height:52px;justify-content:center}
+  .fmain .nm{font-family:"Shippori Mincho B1",serif;font-size:17px;font-weight:800;line-height:1.1;white-space:nowrap}
+  .ccell.cur .fmain .nm{color:var(--brass-deep)}
+  .alts{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 7px;border-top:1px dotted var(--line);padding-top:3px}
+  .alts:empty{border-top:none;padding-top:0}
+  .falt{padding:4px 2px;min-height:25px;justify-content:center}
+  .fmain:active,.falt:active{background:var(--paper2)}
+  .fmain.sel .dots i,.falt.sel .dots i{border-color:var(--red)}
+  .fmain.sel .dots i.on,.falt.sel .dots i.on{background:var(--red)}
+  .dots{display:inline-flex;gap:5px;vertical-align:middle}
+  .dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass-deep);display:block}
+  .dots i.on{background:var(--brass)}
+  .falt .dots{gap:3px}
+  .falt .dots i{width:9px;height:9px;border-width:1.5px}
+  @media (min-width:1101px){
+    /* 半音の列をオクターブ間で揃える（F♯3はF♯の列から） */
+    .cgrid.offset .ccell:first-child{grid-column-start:7}
+  }
+  @media (max-width:1100px){
+    .cgrid{grid-template-columns:repeat(6,1fr)}
+  }
+  footer{font-size:11px;color:#a89274;margin:9px 2px 0;line-height:1.6}
+  .paper h2.harm-head{display:none}
+  /* ---- mobile ---- */
+  @media (max-width:900px){
+    .wrap{padding:8px 10px calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    header{position:sticky;top:0;z-index:5;background:var(--desk);padding:6px 0 8px;margin-bottom:8px}
+    header h1{font-size:19px}
+    header .keys{display:none}
+    .tabs{margin-left:auto}
+    .tabs button{min-height:40px;padding:0 12px;font-size:13.5px}
+    .dash{grid-template-columns:1fr;gap:8px}
+    .paper{padding:10px 12px}
+    #staff{height:72px}
+    .readout{margin-bottom:8px}
+    .readout .big{font-size:29px}
+    .hstrip{gap:3px}
+    .hcell{padding:4px 0;min-height:48px}
+    .hcell .n{font-size:9px;letter-spacing:-.03em}
+    .hcell .nm{font-size:13px}
+    .hcell .c{font-size:9px}
+    .blow{flex:1}
+    /* 断面／正面はモバイルでも横並び（同時に見られる構成を維持） */
+    .emb-panel{padding:10px 8px}
+    .emb-row{flex-direction:row;gap:6px}
+    .emb-row .fig-side{flex:1.25}
+    .emb-row .fig-front{flex:1}
+    #emb{height:auto;aspect-ratio:560/340}
+    #front{height:auto;aspect-ratio:340/350}
+    .emb-row figure{display:flex;flex-direction:column}
+    .emb-row figcaption{font-size:11px;white-space:nowrap;margin-top:auto;padding-top:2px}
+    #muscleInfo{min-height:0;white-space:normal}
+    .emb-readout{flex-wrap:nowrap;gap:0 12px;margin-top:6px;padding-top:7px}
+    .emb-readout .ro{gap:5px}
+    .emb-readout .ro .lab{font-size:11.5px;white-space:nowrap}
+    .emb-readout .ro .num{font-size:19px;white-space:nowrap}
+    .emb-readout .est{display:none}
+    .lab-full{display:none}
+    .lab-short{display:inline}
+    .only-mobile{display:inline}
+    #tube{height:128px}
+    .gauges{gap:10px 14px}
+    .paper h2.harm-head{display:flex;margin-top:10px}
+    #harmSlotMobile .hstrip{margin-bottom:12px}
+    .bottombar{
+      position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;border-radius:0;
+      gap:12px;padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+    .pistons{gap:10px}
+    .piston .cap{width:52px;height:52px;font-size:19px}
+    .piston .key{display:none}
+    .blow{min-height:58px;font-size:18px}
+    .cgrid{gap:5px}
+    .ccell{padding:4px 1px 3px}
+    .fmain{min-height:48px;gap:3px;padding-bottom:4px}
+    .fmain .nm{font-size:15px}
+    .dots{gap:4px}
+    .dots i{width:13px;height:13px}
+    .falt{padding:4px 3px;min-height:25px}
+    .falt .dots{gap:3px}
+    .falt .dots i{width:9px;height:9px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .bar i,.piston .cap,.piston .stem{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>VTrumpet <span class="bb">B♭管</span></h1>
+    <nav class="tabs" role="tablist" aria-label="画面切替">
+      <button role="tab" data-tab="play" aria-selected="true">演奏</button>
+      <button role="tab" data-tab="chart" aria-selected="false">運指表</button>
+    </nav>
+    <span class="keys"><b>J / K / L</b> ピストン　<b>↑ / ↓</b> 倍音　<b>Space</b> 長押しで吹く</span>
+  </header>
+
+  <main>
+    <section id="panel-play" role="tabpanel" aria-label="演奏">
+      <div class="dash">
+        <aside class="paper" aria-label="現在の音と倍音列">
+          <svg id="staff" viewBox="0 0 360 128" role="img" aria-label="五線譜（記譜音）"></svg>
+          <div class="readout">
+            <div class="big"><span id="rWritten">G4</span><small>記譜</small></div>
+            <dl>
+              <dt>実音</dt><dd id="rConcert">F4</dd>
+              <dt>周波数</dt><dd id="rFreq">— Hz</dd>
+              <dt>倍音</dt><dd id="rHarm">第3倍音</dd>
+              <dt>運指</dt><dd id="rFing">開放</dd>
+              <dt>管長</dt><dd id="rTube">—</dd>
+              <dt>管長不足率</dt><dd id="rDeficit">—</dd>
+              <dt>伸ばし量*</dt><dd id="rPull">—</dd>
+              <dt>偏り</dt><dd id="rCents">—</dd>
+            </dl>
+          </div>
+          <div id="harmSlotMobile"></div>
+          <h2>息と口 <span class="sub">推定・目安</span></h2>
+          <div class="gauges">
+            <div class="gauge"><div class="lab"><span>息の流量</span><span class="val" id="gFlow">— <small>L/分</small></span></div>
+              <div class="bar"><i id="bFlow"></i></div></div>
+            <div class="gauge"><div class="lab"><span>舌のアーチ</span><span class="val" id="gVowel">o</span></div>
+              <div class="bar patina"><i id="bVowel"></i></div></div>
+          </div>
+          <div class="dyn">
+            <span>強弱</span>
+            <input type="range" id="dyn" min="0" max="100" value="55" aria-label="強弱">
+            <output id="dynOut">mf</output>
+          </div>
+          <div class="seg" role="group" aria-label="アタック">
+            <button id="tgTongue" aria-pressed="true">タンギング</button>
+            <button id="tgBreath" aria-pressed="false">息だけ</button>
+          </div>
+          <p class="note">音域が上がるほどアパーチャは小さく、圧力は高く、舌は o → e → i へ。高音域の数値は外挿した推定。</p>
+        </aside>
+
+        <section class="paper emb-panel" aria-label="アンブシュアと管体">
+          <h2>口とまわりの筋肉 <span class="sub">断面／正面<span class="only-mobile">・活動度%は推定</span></span></h2>
+          <div class="emb-row">
+            <figure class="fig-side">
+              <svg id="emb" viewBox="0 0 560 340" role="img" aria-label="顔の断面図。鼻腔・口腔・歯・舌の筋構成とマウスピース"></svg>
+              <figcaption>断面（横） <button id="sideLabelToggle" class="mini-btn" aria-pressed="true">構造名</button></figcaption>
+            </figure>
+            <figure class="fig-front">
+              <svg id="front" viewBox="0 0 340 350" role="img" aria-label="口まわりの筋肉の正面図。活動度%チップ付き"></svg>
+              <figcaption>正面 <button id="labelToggle" class="mini-btn" aria-pressed="false">筋肉名</button>
+              <span id="muscleInfo"></span></figcaption>
+            </figure>
+          </div>
+          <div class="emb-readout">
+            <span class="ro"><span class="lab"><span class="lab-full">アパーチャ径</span><span class="lab-short">アパーチャ</span></span><span class="num" id="gAper">— <small>mm</small></span></span>
+            <span class="ro"><span class="lab"><span class="lab-full">息の圧力</span><span class="lab-short">圧力</span></span><span class="num" id="gPress">— <small>kPa</small></span></span>
+            <span class="ro"><span class="lab"><span class="lab-full">口まわりの張り</span><span class="lab-short">張り</span></span><span class="num" id="gTension">—<small>%</small></span></span>
+            <span class="est">活動度%・数値は推定</span>
+          </div>
+          <div class="tube-head">管体と空気の経路 <span class="sub">模式図</span></div>
+          <svg id="tube" viewBox="0 0 560 310" role="img" aria-label="バルブと管の図"></svg>
+          <p class="note" id="tuneNote"></p>
+          <p class="note">スロット: 管のインピーダンスピークが強い倍音ほど音程が安定する。高次倍音や代え指ではピークが弱くスロットが狭い傾向（一般論）。</p>
+        </section>
+
+      </div>
+    </section>
+
+    <section id="panel-chart" role="tabpanel" aria-label="運指表" hidden>
+      <div class="paper">
+        <h2>運指表 <span class="sub">記譜 F♯3–C7・タップでセット</span></h2>
+        <p class="chart-legend">大＝通常運指　小＝代え指（左から1・2・3番、●が押す）</p>
+        <div id="chart"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="paper bottombar" aria-label="演奏操作">
+    <div class="pistons" id="pistons"></div>
+    <div id="harmSlotBottom" style="display:contents"></div>
+    <button class="blow" id="blowBtn">吹く<small>長押し / Space</small></button>
+  </div>
+
+  <footer>
+    非公式の学習用。圧力・アパーチャ・流量・口まわりの各筋の活動度は推定値／イメージ、第11・13・14倍音などは平均律から大きく外れる自然倍音で、そのままの周波数で鳴る。周波数・管長比・¢の偏りは計算値（A4=440Hz、開放管長 約148cmとして計算）。
+  </footer>
+</div>
+<script>
+"use strict";
+/* ============ 物理モデル ============
+   B♭管: 開放・第1倍音（ペダル）記譜 C3 / 実音 B♭2。
+   バルブは管長を足して基音を下げる: 2番=半音, 1番=全音, 3番=短3度。
+   各スライド長は単独で正確になる長さ。組み合わせると合計が
+   必要管長に届かず高くなる（1+3, 1+2+3）— その分も計算に入れる。
+   倍音は第16倍音（開放・記譜C7）まで。発音周波数は自然倍音の
+   実周波数で、平均律に丸めない（第11・13・14倍音等の偏りは¢表示）。 */
+var VALVE_SEMI = [2,1,3];
+var VALVE_LEN  = VALVE_SEMI.map(function(s){return Math.pow(2,s/12)-1;});
+var OPEN_TUBE_CM = 148;
+var MAX_HARM = 16;
+var NAMES = [
+  ["C",""],["C","♯"],["D",""],["E","♭"],["E",""],["F",""],
+  ["F","♯"],["G",""],["G","♯"],["A",""],["B","♭"],["B",""]];
+var LETTER_IDX = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+
+var state = { valves:[false,false,false], harmonic:3, dyn:0.55, tonguing:true, blowing:false };
+
+function compute(valves, harmonic){
+  var semi=0, addLen=0;
+  for(var i=0;i<3;i++) if(valves[i]){ semi+=VALVE_SEMI[i]; addLen+=VALVE_LEN[i]; }
+  var actual = 1+addLen;
+  var ideal  = Math.pow(2, semi/12);
+  var valveCents = 1200*Math.log2(ideal/actual);
+  var harmExact  = 12*Math.log2(harmonic);
+  var harmCents  = 100*(harmExact-Math.round(harmExact));
+  var writtenMidi = 48 + Math.round(harmExact) - semi;
+  var concertMidi = writtenMidi - 2;
+  var cents = harmCents + valveCents;
+  var freq = 440*Math.pow(2,(concertMidi-69)/12)*Math.pow(2,cents/1200);
+  return { semi:semi, actual:actual, ideal:ideal, valveCents:valveCents,
+           harmCents:harmCents, writtenMidi:writtenMidi, concertMidi:concertMidi,
+           cents:cents, freq:freq, tubeCm:OPEN_TUBE_CM*actual };
+}
+function noteName(midi){
+  var pc = ((midi%12)+12)%12, oct = Math.floor(midi/12)-1;
+  return { text:NAMES[pc][0]+NAMES[pc][1]+oct, letter:NAMES[pc][0], acc:NAMES[pc][1], octave:oct };
+}
+function fingeringText(v){
+  var s=[]; for(var i=0;i<3;i++) if(v[i]) s.push(i+1);
+  return s.length? s.join("+") : "開放";
+}
+function clamp(x,a,b){ return Math.min(b,Math.max(a,x)); }
+/* 推定値（実測ではない。高音域は外挿） */
+function estimates(freq, dyn){
+  var r = freq/233.08;
+  var pressure = (0.55 + 1.9*Math.pow(r,1.05)) * (0.55+0.9*dyn);
+  var aperture = clamp(2.6*Math.pow(r,-0.42)*(1.15-0.3*dyn), 0.35, 4.2);
+  var flow = clamp(16*Math.pow(r,-0.18)*(0.6+0.8*dyn), 4, 30);
+  var tongue = clamp(Math.log2(freq/130)/2.6, 0, 1);
+  var tension = clamp(0.15 + 0.75*clamp(Math.log2(r)/3,0,1) + 0.10*dyn, 0, 1);
+  return { pressure:pressure, aperture:aperture, flow:flow, tongue:tongue, tension:tension, dyn:dyn };
+}
+function vowelOf(tongue){
+  return tongue<0.28 ? "o" : tongue<0.52 ? "o→e" : tongue<0.78 ? "e" : tongue<0.92 ? "e→i" : "i";
+}
+/* ============ 五線譜（記譜F♯3〜C7の加線に対応） ============ */
+function staffSVG(midi){
+  var n = noteName(midi);
+  var diatonic = n.octave*7 + LETTER_IDX[n.letter];
+  var bottomY = 92, step = 4;
+  var y = bottomY - (diatonic-30)*step;
+  var s = "";
+  for(var i=0;i<5;i++){
+    var ly = bottomY - i*2*step;
+    s += '<line x1="14" x2="346" y1="'+ly+'" y2="'+ly+'" stroke="#2e241a" stroke-width="1.1"/>';
+  }
+  s += '<text x="18" y="'+(bottomY+6)+'" font-size="56" fill="#2e241a" font-family="serif">𝄞</text>';
+  var L;
+  if(diatonic < 30){ for(L=28; L>=diatonic+(diatonic%2?1:0); L-=2) s += ledger(bottomY-(L-30)*step); }
+  if(diatonic > 38){ for(L=40; L<=diatonic-(diatonic%2?1:0); L+=2) s += ledger(bottomY-(L-30)*step); }
+  function ledger(ly){ return '<line x1="196" x2="238" y1="'+ly+'" y2="'+ly+'" stroke="#2e241a" stroke-width="1.1"/>'; }
+  var cx = 217;
+  if(n.acc) s += '<text x="'+(cx-32)+'" y="'+(y+6)+'" font-size="20" fill="#2e241a" font-family="serif">'+n.acc+'</text>';
+  var stemUp = diatonic < 34;
+  s += '<line x1="'+(stemUp?cx+9.5:cx-9.5)+'" x2="'+(stemUp?cx+9.5:cx-9.5)+'" y1="'+y+'" y2="'+(stemUp?y-34:y+34)+'" stroke="#2e241a" stroke-width="1.6"/>';
+  s += '<ellipse cx="'+cx+'" cy="'+y+'" rx="10.5" ry="7" fill="#2e241a" transform="rotate(-18 '+cx+' '+y+')"/>';
+  s += '<text x="330" y="122" text-anchor="end" class="svg-lab">記譜（B♭管）</text>';
+  return s;
+}
+
+/* ============ アンブシュア断面（正中矢状断面） ============
+   位置関係は医学解剖資料（OpenStax Anatomy & Physiology の上気道
+   矢状断面図、頭頸部正中矢状断の解剖学資料）で照合した解剖学的事実に
+   基づき自前で描画。図版のコピー・トレースはしていない。
+   硬口蓋は上顎前歯の歯頸の高さで水平、軟口蓋はその後方で下がり
+   口蓋垂が垂れる（演奏時は鼻咽腔閉鎖のため挙上位）。舌尖は下顎前歯の
+   後方、舌背は口蓋に近く、舌根は後下方へ回って喉頭蓋の前方に来る。
+   舌骨は舌根の下方・喉頭蓋基部の前方。オトガイ舌筋は下顎骨内面の
+   オトガイ棘から扇状に舌内へ広がり、その下方をオトガイ舌骨筋、
+   さらに下方を顎舌骨筋が走る。咬筋・頬筋は側方構造のため正中
+   矢状断面には描かない。 */
+var embEls = {};
+var sideLabelsOn = true;
+function buildEmbouchure(){
+  var s = "";
+  s += '<defs>' +
+    '<linearGradient id="skinG" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#c98f6d"/><stop offset=".55" stop-color="#dfae8a"/><stop offset="1" stop-color="#eac09c"/></linearGradient>' +
+    '<linearGradient id="tongueG" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#d98a7c"/><stop offset=".5" stop-color="#c4665a"/><stop offset="1" stop-color="#a84f45"/></linearGradient>' +
+    '<linearGradient id="lipG" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#a8544a"/><stop offset="1" stop-color="#cf7a68"/></linearGradient>' +
+    '<linearGradient id="brassG" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#e6c877"/><stop offset=".45" stop-color="#c99a35"/><stop offset="1" stop-color="#96702a"/></linearGradient>' +
+    '<linearGradient id="toothG" x1="0" y1="0" x2="1" y2="0">' +
+      '<stop offset="0" stop-color="#e8ddc4"/><stop offset="1" stop-color="#fffaf0"/></linearGradient>' +
+    '<marker id="airHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">' +
+      '<path d="M0,0 L10,5 L0,10 z" fill="#5fd3c4"/></marker>' +
+    '<clipPath id="headClip"><path d="M96,340 L92,210 Q84,96 150,38 Q214,-6 292,26 Q322,40 324,66 ' +
+      'Q320,84 330,98 L356,124 Q360,134 348,140 L334,144 Q326,150 330,158 Q344,168 346,182 ' +
+      'L344,192 Q346,206 340,216 Q328,228 330,240 Q342,254 336,268 Q300,296 256,304 L244,340 Z"/></clipPath>' +
+    '</defs>';
+  /* 顔・頭頸部の輪郭（肌） */
+  s += '<path d="M96,340 L92,210 Q84,96 150,38 Q214,-6 292,26 Q322,40 324,66 ' +
+       'Q320,84 330,98 L356,124 Q360,134 348,140 L334,144 Q326,150 330,158 Q344,168 346,182 ' +
+       'L344,192 Q346,206 340,216 Q328,228 330,240 Q342,254 336,268 Q300,296 256,304 L244,340 Z" fill="url(#skinG)"/>';
+  s += '<g clip-path="url(#headClip)">';
+  /* 頭蓋骨・頸椎（後方） */
+  s += '<path d="M96,210 Q88,96 152,40 Q214,-4 290,28 L286,44 Q216,14 160,58 Q104,104 108,210 Z" fill="#e9dcc0" opacity=".85"/>';
+  for(var v=0; v<5; v++){
+    var vy = 150 + v*38;
+    s += '<rect x="88" y="'+vy+'" width="34" height="30" rx="7" fill="#e2d2ae" stroke="#b7a37e" stroke-width="1.2"/>';
+  }
+  s += '<path d="M122,140 L126,340 L140,340 L136,140 Z" fill="#b98a72" opacity=".55"/>'; /* 咽頭後壁の筋層 */
+  /* 鼻腔（硬口蓋の上）＋鼻甲介 */
+  s += '<path d="M150,96 Q210,74 292,84 Q326,90 336,116 L330,142 L318,148 L206,148 L168,140 Q148,122 150,96 Z" fill="#5a2e2a"/>';
+  s += '<path d="M198,102 Q240,90 284,98 Q286,108 262,112 Q226,118 206,114 Q194,110 198,102 Z" fill="#c47a6d"/>';
+  s += '<path d="M204,122 Q248,110 294,118 Q296,130 268,134 Q230,140 212,136 Q200,131 204,122 Z" fill="#cf8574"/>';
+  s += '<path d="M150,96 Q176,84 196,92 L192,140 L168,140 Q148,122 150,96 Z" fill="#7c443c"/>'; /* 鼻咽頭・咽頭扁桃側 */
+  /* 気道（鼻咽頭→口咽頭→喉頭）: 後壁に沿う連続した空洞 */
+  s += '<path d="M136,140 L168,140 L196,150 Q186,176 172,196 Q158,220 156,252 L158,340 L136,340 Z" fill="#4a2422"/>';
+  /* 硬口蓋（骨）: 上顎前歯歯頸の高さで水平 */
+  s += '<path d="M204,144 L322,144 L326,154 L208,156 Q200,150 204,144 Z" fill="#efe3c8" stroke="#b7a37e" stroke-width="1.2"/>';
+  /* 軟口蓋＋口蓋垂（演奏時は挙上して鼻咽腔を閉じる） */
+  s += '<path d="M208,144 Q182,142 164,152 Q152,160 154,172 Q156,186 166,188 Q174,188 176,176 ' +
+       'Q180,162 196,156 L210,156 Q212,148 208,144 Z" fill="#cf8574" stroke="#a85a4e" stroke-width="1.2"/>';
+  /* 上顎骨（歯槽突起） */
+  s += '<path d="M288,112 Q318,110 326,132 L328,152 L322,158 L300,158 L290,140 Q286,122 288,112 Z" fill="#e9dcc0" stroke="#b7a37e" stroke-width="1.2"/>';
+  /* 口腔の空洞（舌背と口蓋の間） */
+  s += '<path id="oralCavity" fill="#4a2422"/>';
+  /* 舌（動的） */
+  s += '<path id="tongue" fill="url(#tongueG)" stroke="#8c4438" stroke-width="1.4"/>';
+  s += '<path id="tongueFibers" fill="none" stroke="#8c3b30" stroke-width="1.7" opacity=".55" stroke-linecap="round"/>';
+  s += '<path id="tongueSeptum" fill="none" stroke="#e8b4a4" stroke-width="2" opacity=".7"/>';
+  s += '<g id="papillae" fill="#e8a08c"></g>';
+  /* 舌骨下の筋: オトガイ舌骨筋（舌骨→オトガイ棘下）、顎舌骨筋（口腔底） */
+  s += '<path d="M216,286 L292,260 L296,272 L224,298 Z" fill="#b96a5e" stroke="#8c4438" stroke-width="1"/>';
+  s += '<path d="M210,300 L300,274 L304,284 L220,312 Z" fill="#a85a4e" stroke="#8c4438" stroke-width="1"/>';
+  /* 下顎骨（体部・オトガイ部） */
+  s += '<path d="M270,244 L300,248 Q326,250 332,264 Q330,280 306,284 L284,287 Q264,268 270,244 Z" fill="#e9dcc0" stroke="#b7a37e" stroke-width="1.4"/>';
+  s += '<circle cx="290" cy="254" r="3" fill="#b7a37e"/>'; /* オトガイ棘 */
+  /* 舌骨 */
+  s += '<path d="M198,280 Q214,272 230,280 Q232,290 220,294 L204,294 Q194,288 198,280 Z" fill="#efe3c8" stroke="#b7a37e" stroke-width="1.4"/>';
+  /* 喉頭蓋（舌根の後方、舌骨の後上方へ立ち上がる） */
+  s += '<path d="M176,296 Q162,260 162,230 Q162,216 171,218 Q182,222 184,244 Q186,272 190,294 Z" fill="#e6c294" stroke="#a87f52" stroke-width="1.4"/>';
+  /* 甲状軟骨の示唆 */
+  s += '<path d="M196,302 L228,298 L232,326 L202,332 Z" fill="#cbb28e" opacity=".8"/>';
+  /* 上下前歯（上顎前歯が下顎前歯の前方に重なる咬合） */
+  s += '<path d="M302,150 L320,148 L322,196 Q314,202 306,198 L300,168 Z" fill="url(#toothG)" stroke="#b7a37e" stroke-width="1.3"/>';
+  s += '<path d="M304,150 L312,124 L320,126 L320,148 Z" fill="#e8ddc4" stroke="#b7a37e" stroke-width="1.1"/>';
+  s += '<path d="M296,196 L312,194 L314,232 Q306,238 298,234 L294,212 Z" fill="url(#toothG)" stroke="#b7a37e" stroke-width="1.3"/>';
+  s += '<path d="M298,234 L304,252 L312,250 L314,232 Z" fill="#e8ddc4" stroke="#b7a37e" stroke-width="1.1"/>';
+  /* 歯肉 */
+  s += '<path d="M292,146 Q310,140 326,150 L324,162 Q306,154 294,158 Z" fill="#cf8574"/>';
+  s += '<path d="M288,232 Q304,240 318,234 L316,246 Q300,250 290,244 Z" fill="#cf8574"/>';
+  /* オトガイ筋・下唇下制筋の断面（下唇の下方、下顎骨前面） */
+  s += '<path d="M314,222 Q334,228 336,244 Q330,258 316,256 Q306,240 314,222 Z" fill="#b96a5e" stroke="#8c4438" stroke-width="1"/>';
+  s += '<path d="M318,228 L330,252 M312,234 L326,256 M322,224 L334,246" stroke="#8c4438" stroke-width="1.4" opacity=".6"/>';
+  s += '</g>';
+  /* マウスピース断面（唇の前方）: カップ内腔→スロート→バックボア */
+  s += '<path d="M360,152 Q404,158 430,182 L448,188 L552,182 L552,202 L448,196 L430,202 Q404,226 360,232 Z" fill="#3a2420"/>';
+  s += '<path d="M348,140 L430,172 L552,176 L552,186 L446,190 L428,184 Q398,162 356,154 Z" fill="url(#brassG)" stroke="#8a641c" stroke-width="1.3"/>';
+  s += '<path d="M348,244 L430,212 L552,208 L552,198 L446,194 L428,200 Q398,222 356,230 Z" fill="url(#brassG)" stroke="#8a641c" stroke-width="1.3"/>';
+  /* 上下唇＋口輪筋断面（歯列の前方、アパーチャは唇の間） */
+  s += '<path id="lipUp" fill="url(#lipG)" stroke="#8c4438" stroke-width="1.2"/>';
+  s += '<path id="lipLo" fill="url(#lipG)" stroke="#8c4438" stroke-width="1.2"/>';
+  s += '<ellipse id="orbUp" rx="10" ry="13" fill="#96503f" stroke="#7c3a30" stroke-width="1.2"/>';
+  s += '<ellipse id="orbLo" rx="10" ry="13" fill="#96503f" stroke="#7c3a30" stroke-width="1.2"/>';
+  s += '<ellipse id="aperGap" cx="348" cy="192" fill="#2e1614"/>';
+  /* リム（唇に当たる環） */
+  s += '<rect x="338" y="138" width="24" height="108" rx="12" fill="none" stroke="url(#brassG)" stroke-width="13"/>';
+  s += '<rect x="338" y="138" width="24" height="108" rx="12" fill="none" stroke="#8a641c" stroke-width="1.2"/>';
+  /* 息の流れ（気道→口腔→アパーチャ→カップ） */
+  s += '<path id="airStream" fill="none" stroke="#5fd3c4" stroke-width="3.4" stroke-linecap="round" ' +
+       'stroke-dasharray="1 9" marker-end="url(#airHead)" opacity=".95"/>';
+  /* ラベル */
+  s += '<g id="sideLabels" font-size="11.5" fill="#f0e2d2" font-family="Zen Kaku Gothic New,sans-serif" font-weight="700" ' +
+       'style="paint-order:stroke" stroke="rgba(46,18,20,.85)" stroke-width="3">';
+  s += '<path d="M146,124 L162,156 M146,192 L160,182 M146,234 L154,232 M146,278 L164,262 M222,308 L216,296" stroke="#e6d3bd" stroke-width="1.1" fill="none" opacity=".8"/>';
+  s += '<text id="slNasal" x="252" y="70" text-anchor="middle">鼻腔</text>';
+  s += '<text id="slPalate" x="262" y="138" text-anchor="middle">硬口蓋</text>';
+  s += '<text id="slSoft" x="128" y="128" text-anchor="middle">軟口蓋</text>';
+  s += '<text id="slUvula" x="128" y="196" text-anchor="middle">口蓋垂</text>';
+  s += '<text id="slPharynx" x="128" y="238" text-anchor="middle">咽頭</text>';
+  s += '<text id="slEpi" x="128" y="282" text-anchor="middle">喉頭蓋</text>';
+  s += '<text id="slHyoid" x="238" y="316" text-anchor="middle">舌骨</text>';
+  s += '<text id="tongueLab" text-anchor="middle" font-size="15">舌</text>';
+  s += '<text id="slRim" x="350" y="128" text-anchor="middle">リム</text>';
+  s += '<text id="slCup" x="398" y="140" text-anchor="middle">カップ</text>';
+  s += '<text id="slThroat" x="440" y="232" text-anchor="middle">スロート</text>';
+  s += '<text id="slBackbore" x="502" y="164" text-anchor="middle">バックボア</text>';
+  s += '<text id="slUpLip" x="284" y="120" text-anchor="middle">上唇</text>';
+  s += '<text id="slLoLip" x="300" y="254" text-anchor="middle">下唇</text>';
+  s += '</g>';
+  document.getElementById("emb").innerHTML = s;
+  ["tongue","tongueFibers","tongueSeptum","papillae","oralCavity","lipUp","lipLo",
+   "orbUp","orbLo","aperGap","airStream","sideLabels","tongueLab"].forEach(function(id){
+    embEls[id] = document.getElementById(id);
+  });
+  embEls.air = embEls.airStream;
+  var tg = document.getElementById("sideLabelToggle");
+  if(tg) tg.addEventListener("click", function(){
+    sideLabelsOn = !sideLabelsOn;
+    this.setAttribute("aria-pressed", String(sideLabelsOn));
+    embEls.sideLabels.style.display = sideLabelsOn ? "" : "none";
+  });
+}
+function drawEmbouchure(est, vib, amp){
+  var t = est.tongue; /* 0=o … 1=i。対数周波数に連続対応し、表示側で補間される */
+  var gap = Math.max(2.4, est.aperture*3.4);
+  var open = gap/2 + vib*gap*0.36;
+  var upY = 192-open, loY = 192+open;
+  embEls.lipUp.setAttribute("d",
+    "M316,156 Q340,150 350,166 L354,"+upY.toFixed(1)+" Q338,"+(upY-4).toFixed(1)+
+    " 326,182 Q314,172 316,156 Z");
+  embEls.lipLo.setAttribute("d",
+    "M314,228 Q338,234 350,218 L354,"+loY.toFixed(1)+" Q338,"+(loY+4).toFixed(1)+
+    " 324,202 Q312,212 314,228 Z");
+  embEls.orbUp.setAttribute("cx", 332); embEls.orbUp.setAttribute("cy", (172-open*0.3).toFixed(1));
+  embEls.orbLo.setAttribute("cx", 330); embEls.orbLo.setAttribute("cy", (212+open*0.3).toFixed(1));
+  embEls.aperGap.setAttribute("rx", 9);
+  embEls.aperGap.setAttribute("ry", Math.max(1, open).toFixed(1));
+  /* 舌: 舌尖は下顎前歯後方に留め、舌背のアーチだけが前上方へ寄る */
+  var tipX = 292, tipY = 208-4*t;
+  var peakX = 218+30*t, peakY = 196-20*t;
+  var rootX = 176, rootY = 240;
+  embEls.tongue.setAttribute("d",
+    "M"+tipX+","+tipY.toFixed(1)+
+    " Q"+(peakX+34)+","+(peakY+2).toFixed(1)+" "+peakX+","+peakY.toFixed(1)+
+    " Q"+(peakX-34)+","+(peakY+8).toFixed(1)+" 192,214"+
+    " Q"+rootX+",226 "+rootX+","+rootY+
+    " Q180,268 206,282 Q248,288 278,266 Q296,246 "+tipX+",224"+
+    " Q296,214 "+tipX+","+tipY.toFixed(1)+" Z");
+  embEls.oralCavity.setAttribute("d",
+    "M322,158 L210,158 Q186,160 176,178 Q168,196 176,214 Q192,206 "+(peakX-30)+","+(peakY+4).toFixed(1)+
+    " Q"+peakX+","+(peakY-4).toFixed(1)+" "+(peakX+36)+","+(peakY-2).toFixed(1)+
+    " Q"+tipX+","+(tipY-8).toFixed(1)+" 306,192 L322,192 Z");
+  {
+    /* オトガイ舌筋: オトガイ棘(290,254)から舌背・舌根へ扇状（毎フレーム連続更新） */
+    var f = "";
+    var targets = [[286,214],[268,200],[248,192],[228,190],[208,196],[192,208],[182,226],[184,246]];
+    targets.forEach(function(p){
+      var tx = p[0] + (p[0]>200 ? 14*t : 0), ty = p[1] - (p[1]<215 ? 12*t : 0);
+      f += "M290,254 Q"+((290+tx)/2)+","+((254+ty)/2+8)+" "+tx.toFixed(0)+","+ty.toFixed(0)+" ";
+    });
+    /* 内舌筋: 舌背に沿う縦走線維 */
+    f += "M288,"+(tipY+10).toFixed(0)+" Q"+peakX+","+(peakY+14).toFixed(0)+" 190,224 ";
+    f += "M284,"+(tipY+22).toFixed(0)+" Q"+peakX+","+(peakY+28).toFixed(0)+" 196,240 ";
+    embEls.tongueFibers.setAttribute("d", f);
+    embEls.tongueSeptum.setAttribute("d",
+      "M288,"+(tipY+6).toFixed(0)+" Q"+peakX+","+(peakY+8).toFixed(0)+" 188,220");
+    var pap = "";
+    for(var i=0;i<9;i++){
+      var px = 196+i*11+8*t, py = peakY+4+Math.abs(i-4)*2.2;
+      pap += '<circle cx="'+px.toFixed(0)+'" cy="'+py.toFixed(0)+'" r="1.8"/>';
+    }
+    embEls.papillae.innerHTML = pap;
+    embEls.tongueLab.setAttribute("x", 232+10*t);
+    embEls.tongueLab.setAttribute("y", 248);
+  }
+  embEls.air.setAttribute("d",
+    "M166,338 Q162,296 156,258 Q154,228 172,208 Q196,"+(peakY-12).toFixed(0)+" "+peakX+","+(peakY-14).toFixed(0)+
+    " Q282,176 330,190 L424,192");
+  embEls.air.setAttribute("opacity", (0.55+0.45*amp).toFixed(2));
+}
+
+/* ============ アンブシュア正面 ============
+   起始・停止は表情筋の解剖資料で照合。口角の外側のモディオラスへ
+   頬筋・笑筋・大頬骨筋・口角挙筋・口角下制筋が集まる。筋束は塗り＋
+   線維方向のストライプ。活動度は推定イメージ。 */
+var frontEls = {};
+var FRONT_CX = 170, FRONT_CY = 192;
+var labelsOn = false;
+var MUSCLES = [
+  {id:"masseter", name:"咬筋", role:"頬骨弓から下顎角へ。下顎を安定させる咀嚼筋",
+   ox:298, oy:128, ow:30, iw:34, ins:"jaw", bend:4, color:"#9a5a44", act:[0.25,0.30], lab:[312,210,"middle"]},
+  {id:"buccinator", name:"頬筋", role:"臼歯部歯槽・翼突下顎縫線からモディオラスへ。頬を歯列に押し当てる",
+   ox:302, oy:192, ow:58, iw:20, ins:"modiolus", bend:0, color:"#a85a4e", act:[0.20,0.72], lab:[300,158,"middle"]},
+  {id:"levAnguli", name:"口角挙筋", role:"犬歯窩（深層）からモディオラスへ。口角を持ち上げる",
+   ox:240, oy:142, ow:16, iw:13, ins:"modiolus", bend:-4, color:"#96503f", act:[0.15,0.52], lab:[252,132,"middle"]},
+  {id:"risorius", name:"笑筋", role:"咬筋筋膜からモディオラスへ。口角を外側へ引く",
+   ox:300, oy:224, ow:12, iw:11, ins:"modiolus", bend:2, color:"#c47a6d", act:[0.15,0.45], lab:[302,248,"middle"]},
+  {id:"zygMajor", name:"大頬骨筋", role:"頬骨外側面からモディオラスへ。口角を外上方へ引く",
+   ox:284, oy:104, ow:17, iw:13, ins:"modiolus", bend:-5, color:"#b96a5e", act:[0.10,0.38], lab:[292,92,"middle"]},
+  {id:"zygMinor", name:"小頬骨筋", role:"頬骨前面から上唇外側へ",
+   ox:262, oy:100, ow:13, iw:12, ins:"ulip", bend:-3, color:"#c98a72", act:[0.10,0.32], lab:[268,78,"middle"]},
+  {id:"levLabii", name:"上唇挙筋", role:"眼窩下縁から上唇へ",
+   ox:234, oy:90, ow:19, iw:16, ins:"ulip2", bend:-2, color:"#b96a5e", act:[0.15,0.42], lab:[226,66,"middle"]},
+  {id:"levAlae", name:"鼻翼上唇挙筋", role:"上顎骨前頭突起から鼻翼・上唇へ",
+   ox:208, oy:76, ow:12, iw:12, ins:"ala", bend:-2, color:"#c47a6d", act:[0.10,0.30], lab:[196,54,"middle"]},
+  {id:"depAnguli", name:"口角下制筋", role:"下顎骨斜線からモディオラスへ。挙上筋群と拮抗して口角を安定",
+   ox:252, oy:300, ow:24, iw:13, ins:"modiolus", bend:4, color:"#a85a4e", act:[0.20,0.56], lab:[268,318,"middle"]},
+  {id:"depLabii", name:"下唇下制筋", role:"下顎骨斜線から下唇へ",
+   ox:228, oy:306, ow:18, iw:15, ins:"llip", bend:2, color:"#c47a6d", act:[0.15,0.46], lab:[214,332,"middle"]},
+  {id:"mentalis", name:"オトガイ筋", role:"切歯窩からオトガイ皮膚へ。下唇と顎を支える",
+   ox:196, oy:264, ow:15, iw:22, ins:"chin", bend:0, color:"#96503f", act:[0.20,0.62], lab:[120,332,"middle"]}
+];
+function muscleActivation(m, est){
+  var a = m.act[0] + m.act[1]*est.tension;
+  if(m.id==="masseter") a += 0.25*(est.dyn||0);
+  return clamp(a, 0, 1);
+}
+function insertionPoint(m, side, dx, cornerY){
+  var cx = FRONT_CX + side*dx;
+  switch(m.ins){
+    case "modiolus": return [cx+side*15, cornerY-2];
+    case "ulip":   return [FRONT_CX+side*40, FRONT_CY-26];
+    case "ulip2":  return [FRONT_CX+side*29, FRONT_CY-29];
+    case "ala":    return [FRONT_CX+side*24, FRONT_CY-44];
+    case "llip":   return [FRONT_CX+side*31, FRONT_CY+29];
+    case "chin":   return [FRONT_CX+side*17, 320];
+    case "jaw":    return [FRONT_CX+side*120, 258];
+  }
+}
+/* 起始→停止の筋束（テーパー付きリボン）と線維ストライプ */
+function bundlePaths(m, side, dx, cornerY, act){
+  var ins = insertionPoint(m, side, dx, cornerY);
+  var ox = FRONT_CX + side*(m.ox-FRONT_CX), oy = m.oy;
+  var dxv = ins[0]-ox, dyv = ins[1]-oy;
+  var len = Math.hypot(dxv,dyv) || 1;
+  var nx = -dyv/len, ny = dxv/len;
+  var ow = m.ow*(1.08+0.42*act)/2, iw = m.iw*(1.08+0.42*act)/2;
+  var mx = (ox+ins[0])/2 + nx*m.bend*side, my = (oy+ins[1])/2 + ny*m.bend*side;
+  var mw = (ow+iw)/2;
+  var shape = "M"+(ox+nx*ow).toFixed(1)+","+(oy+ny*ow).toFixed(1)+
+    " Q"+(mx+nx*mw).toFixed(1)+","+(my+ny*mw).toFixed(1)+" "+(ins[0]+nx*iw).toFixed(1)+","+(ins[1]+ny*iw).toFixed(1)+
+    " L"+(ins[0]-nx*iw).toFixed(1)+","+(ins[1]-ny*iw).toFixed(1)+
+    " Q"+(mx-nx*mw).toFixed(1)+","+(my-ny*mw).toFixed(1)+" "+(ox-nx*ow).toFixed(1)+","+(oy-ny*ow).toFixed(1)+" Z";
+  var fibers = "";
+  [-0.62,-0.31,0,0.31,0.62].forEach(function(fr){
+    fibers += "M"+(ox+nx*ow*fr).toFixed(1)+","+(oy+ny*ow*fr).toFixed(1)+
+      " Q"+(mx+nx*mw*fr).toFixed(1)+","+(my+ny*mw*fr).toFixed(1)+
+      " "+(ins[0]+nx*iw*fr).toFixed(1)+","+(ins[1]+ny*iw*fr).toFixed(1)+" ";
+  });
+  return { shape:shape, fibers:fibers };
+}
+function buildFront(){
+  var s = "";
+  s += '<defs><radialGradient id="faceG" cx=".5" cy=".42" r=".75">' +
+       '<stop offset="0" stop-color="#eec39e"/><stop offset=".7" stop-color="#dfae8a"/><stop offset="1" stop-color="#c98f6d"/>' +
+       '</radialGradient>' +
+       '<clipPath id="faceClip"><path d="M170,24 Q292,18 306,104 Q316,214 272,292 Q232,346 170,348 ' +
+       'Q108,346 68,292 Q22,212 34,104 Q48,18 170,24 Z"/></clipPath></defs>';
+  s += '<path d="M170,24 Q292,18 306,104 Q316,214 272,292 Q232,346 170,348 ' +
+       'Q108,346 68,292 Q22,212 34,104 Q48,18 170,24 Z" fill="url(#faceG)"/>';
+  s += '<g clip-path="url(#faceClip)">';
+  /* 鼻の示唆・鼻唇溝 */
+  s += '<path d="M156,64 Q150,104 144,128 Q170,142 196,128 Q190,104 184,64 Q170,56 156,64 Z" fill="#e2b28c"/>';
+  s += '<ellipse cx="152" cy="132" rx="7" ry="4.5" fill="#a8765a"/><ellipse cx="188" cy="132" rx="7" ry="4.5" fill="#a8765a"/>';
+  s += '<path d="M142,140 Q118,168 112,196 M198,140 Q222,168 228,196" fill="none" stroke="#b98a66" stroke-width="2.4" opacity=".65"/>';
+  /* 各筋の筋束 */
+  MUSCLES.forEach(function(m){
+    s += '<g id="mus-'+m.id+'"><path class="bundle" fill="'+m.color+'" stroke="#7c3a30" stroke-width="1"/>' +
+         '<path class="fibers" fill="none" stroke="#7c3a30" stroke-width="1.3" opacity=".5"/>' +
+         '<path class="hit" fill="transparent" pointer-events="all"><title>'+m.name+' — '+m.role+'</title></path></g>';
+  });
+  /* 口輪筋: 同心円状の筋線維束 */
+  s += '<g id="frontRings" fill="none">';
+  for(var r=0;r<6;r++){
+    s += '<ellipse cx="'+FRONT_CX+'" cy="'+FRONT_CY+'" rx="'+(48+r*6.4)+'" ry="'+(34+r*4.6)+'" ' +
+         'stroke="'+(r%2?"#b0503f":"#c4665a")+'" stroke-width="5.4"/>';
+  }
+  s += '</g><path id="orbTicks" stroke="#7c3a30" stroke-width="1.2" opacity=".45" fill="none"/>';
+  /* 唇（全体） */
+  s += '<path id="fLipUp" fill="#c06a5c" stroke="#8c4438" stroke-width="1.2"/>';
+  s += '<path id="fLipLo" fill="#b25a4e" stroke="#8c4438" stroke-width="1.2"/>';
+  /* リム＋内側の唇＋アパーチャ（暗い開口部） */
+  s += '<circle cx="'+FRONT_CX+'" cy="'+FRONT_CY+'" r="43" fill="#4a2422" opacity=".88"/>';
+  s += '<path id="fInUp" fill="#cf7a68"/><path id="fInLo" fill="#c06a5c"/>';
+  s += '<ellipse id="fAper" cx="'+FRONT_CX+'" cy="'+FRONT_CY+'" fill="#1f0f0e"/>';
+  s += '<circle cx="'+FRONT_CX+'" cy="'+FRONT_CY+'" r="43" fill="none" stroke="url(#brassG)" stroke-width="12"/>';
+  s += '<circle cx="'+FRONT_CX+'" cy="'+FRONT_CY+'" r="49" fill="none" stroke="#8a641c" stroke-width="1.3"/>';
+  s += '<circle cx="'+FRONT_CX+'" cy="'+FRONT_CY+'" r="37" fill="none" stroke="#8a641c" stroke-width="1.2"/>';
+  s += '<circle id="fCornerL" r="4" fill="#7c3a30"/><circle id="fCornerR" r="4" fill="#7c3a30"/>';
+  s += '</g>';
+  /* 活動度チップ（常時表示） */
+  function chip(id,x,y,w){
+    return '<g><rect id="'+id+'Rect" x="'+x+'" y="'+y+'" width="'+w+'" height="30" rx="6" fill="rgba(46,18,20,.78)"/>' +
+      '<text id="'+id+'" x="'+(x+w/2)+'" y="'+(y+20)+'" text-anchor="middle" font-size="15" font-weight="700" ' +
+      'fill="#f6e8da" font-family="Zen Kaku Gothic New,sans-serif"></text></g>';
+  }
+  s += chip("chipCheek", 6, 128, 92);
+  s += chip("chipOrb", 118, 92, 104);
+  s += chip("chipCorner", 242, 238, 92);
+  s += chip("chipChin", 124, 308, 92);
+  /* 筋肉名ラベル（切替式） */
+  s += '<g id="frontLabels" style="display:none" font-size="13" fill="#fff4e6" font-weight="700" ' +
+       'font-family="Zen Kaku Gothic New,sans-serif" style="paint-order:stroke" stroke="rgba(46,18,20,.9)" stroke-width="3.4">';
+  s += '<text id="lab-orbicularis" x="66" y="112" text-anchor="middle"></text>';
+  MUSCLES.forEach(function(m){
+    s += '<text id="lab-'+m.id+'" x="'+m.lab[0]+'" y="'+m.lab[1]+'" text-anchor="'+m.lab[2]+'"></text>';
+  });
+  s += '</g>';
+  document.getElementById("front").innerHTML = s;
+  ["frontRings","orbTicks","fLipUp","fLipLo","fInUp","fInLo","fAper","fCornerL","fCornerR",
+   "frontLabels","chipCheek","chipOrb","chipCorner","chipChin"].forEach(function(id){
+    frontEls[id] = document.getElementById(id);
+  });
+  frontEls.muscles = {};
+  MUSCLES.forEach(function(m){
+    var g = document.getElementById("mus-"+m.id);
+    frontEls.muscles[m.id] = { g:g, bundle:g.querySelector(".bundle"), fibers:g.querySelector(".fibers"),
+                               hit:g.querySelector(".hit"), lab:document.getElementById("lab-"+m.id) };
+    g.addEventListener("click", function(){
+      var a = curEst ? Math.round(muscleActivation(m,curEst)*100) : 0;
+      document.getElementById("muscleInfo").textContent =
+        m.name+"（活動度 約"+a+"%・推定）— "+m.role;
+    });
+  });
+  frontEls.labOrb = document.getElementById("lab-orbicularis");
+  document.getElementById("labelToggle").addEventListener("click", function(){
+    labelsOn = !labelsOn;
+    this.setAttribute("aria-pressed", String(labelsOn));
+    frontEls.frontLabels.style.display = labelsOn ? "" : "none";
+  });
+}
+function drawFront(est, vib){
+  var cy = FRONT_CY, t = est.tension;
+  var dx = 72 - 16*t;
+  var cornerY = cy - 5*t;
+  var aperW = 10 + est.aperture*7.4;
+  var aperH = Math.max(1.2, (2.4 + est.aperture*2.8)*(1 + vib*0.5));
+  var lipThin = 1 - 0.32*t;
+  { /* 筋束・活動度・チップを毎フレーム連続更新 */
+    var acts = {};
+    MUSCLES.forEach(function(m){
+      var a = muscleActivation(m, est); acts[m.id] = a;
+      var dShape = "", dFib = "";
+      [1,-1].forEach(function(side){
+        var p = bundlePaths(m, side, dx, cornerY, a);
+        dShape += p.shape + " "; dFib += p.fibers;
+      });
+      var el = frontEls.muscles[m.id];
+      el.bundle.setAttribute("d", dShape);
+      el.fibers.setAttribute("d", dFib);
+      el.hit.setAttribute("d", dShape);
+      el.g.setAttribute("opacity", (0.66+0.34*a).toFixed(2));
+      el.lab.textContent = m.name+" "+Math.round(a*100)+"%";
+    });
+    var orbA = clamp(0.25+0.75*t, 0, 1);
+    frontEls.labOrb.textContent = "口輪筋 "+Math.round(orbA*100)+"%";
+    frontEls.frontRings.setAttribute("opacity", (0.45+0.55*orbA).toFixed(2));
+    var ticks = "";
+    for(var i=0;i<40;i++){
+      var th = i/40*Math.PI*2;
+      var rx1 = 48, ry1 = 34, rx2 = 80, ry2 = 57;
+      ticks += "M"+(FRONT_CX+Math.cos(th)*rx1).toFixed(0)+","+(cy+Math.sin(th)*ry1).toFixed(0)+
+               " L"+(FRONT_CX+Math.cos(th)*rx2).toFixed(0)+","+(cy+Math.sin(th)*ry2).toFixed(0)+" ";
+    }
+    frontEls.orbTicks.setAttribute("d", ticks);
+    frontEls.orbTicks.setAttribute("opacity", (0.2+0.4*orbA).toFixed(2));
+    var cornerA = (acts.risorius+acts.zygMajor+acts.levAnguli+acts.depAnguli)/4;
+    var chinA = (acts.mentalis+acts.depLabii+acts.depAnguli)/3;
+    frontEls.chipCheek.textContent = "頬筋 "+Math.round(acts.buccinator*100)+"%";
+    frontEls.chipOrb.textContent = "口輪筋 "+Math.round(orbA*100)+"%";
+    frontEls.chipCorner.textContent = "口角 "+Math.round(cornerA*100)+"%";
+    frontEls.chipChin.textContent = "顎 "+Math.round(chinA*100)+"%";
+  }
+  frontEls.fLipUp.setAttribute("d",
+    "M"+(FRONT_CX-dx)+","+cornerY.toFixed(1)+" Q"+FRONT_CX+","+(cy-(32*lipThin+7)).toFixed(1)+" "+(FRONT_CX+dx)+","+cornerY.toFixed(1)+
+    " Q"+FRONT_CX+","+(cy-aperH*0.4).toFixed(1)+" "+(FRONT_CX-dx)+","+cornerY.toFixed(1)+" Z");
+  frontEls.fLipLo.setAttribute("d",
+    "M"+(FRONT_CX-dx)+","+cornerY.toFixed(1)+" Q"+FRONT_CX+","+(cy+(36*lipThin+9)).toFixed(1)+" "+(FRONT_CX+dx)+","+cornerY.toFixed(1)+
+    " Q"+FRONT_CX+","+(cy+aperH*0.4).toFixed(1)+" "+(FRONT_CX-dx)+","+cornerY.toFixed(1)+" Z");
+  frontEls.fInUp.setAttribute("d",
+    "M"+(FRONT_CX-36)+","+cy+" Q"+FRONT_CX+","+(cy-31)+" "+(FRONT_CX+36)+","+cy+
+    " Q"+FRONT_CX+","+(cy-aperH/2-4).toFixed(1)+" "+(FRONT_CX-36)+","+cy+" Z");
+  frontEls.fInLo.setAttribute("d",
+    "M"+(FRONT_CX-36)+","+cy+" Q"+FRONT_CX+","+(cy+31)+" "+(FRONT_CX+36)+","+cy+
+    " Q"+FRONT_CX+","+(cy+aperH/2+4).toFixed(1)+" "+(FRONT_CX-36)+","+cy+" Z");
+  frontEls.fAper.setAttribute("rx", (aperW/2).toFixed(1));
+  frontEls.fAper.setAttribute("ry", Math.max(0.9, aperH/2).toFixed(1));
+  frontEls.fCornerL.setAttribute("cx", FRONT_CX-dx); frontEls.fCornerL.setAttribute("cy", cornerY);
+  frontEls.fCornerR.setAttribute("cx", FRONT_CX+dx); frontEls.fCornerR.setAttribute("cy", cornerY);
+}
+
+/* ============ モバイル: 縮小表示でも読めるチップ／ラベル ============
+   図を約半幅に縮小するとSVG内文字も比例して小さくなるため、
+   モバイルではチップと主要ラベルの文字・配置だけを拡大する。
+   解剖図そのもの（形状・構造）は変えない。 */
+var CHIP_GEO = {
+  desktop:{ font:15, h:30, dy:20,
+    chipCheek:[6,128,92], chipOrb:[118,92,104], chipCorner:[242,238,92], chipChin:[124,308,92] },
+  mobile:{ font:24, h:40, dy:28,
+    chipCheek:[2,124,112], chipOrb:[104,78,132], chipCorner:[226,228,112], chipChin:[114,304,112] }
+};
+var SIDE_LAB = {
+  desktop:{ font:11.5, tongue:15, stroke:3,
+    slNasal:[252,70], slPalate:[262,138], slSoft:[128,128], slUvula:[128,196],
+    slPharynx:[128,238], slEpi:[128,282], slHyoid:[238,316], slRim:[350,128],
+    slCup:[398,140], slThroat:[440,232], slBackbore:[502,164], slUpLip:[284,120], slLoLip:[300,254] },
+  mobile:{ font:26, tongue:30, stroke:5,
+    slNasal:[252,66], slPalate:[256,136], slSoft:[130,124], slUvula:[128,194],
+    slPharynx:[128,238], slEpi:[128,284], slHyoid:[234,320], slRim:[338,124],
+    slCup:[424,136], slThroat:[438,234], slBackbore:[498,168], slUpLip:[306,96], slLoLip:[302,258] }
+};
+function applyFigureScale(){
+  var mobile = window.matchMedia("(max-width:900px)").matches;
+  var cg = mobile ? CHIP_GEO.mobile : CHIP_GEO.desktop;
+  Object.keys(cg).forEach(function(id){
+    if(id==="font"||id==="h"||id==="dy") return;
+    var g = cg[id], rect = document.getElementById(id+"Rect"), text = document.getElementById(id);
+    if(!rect||!text) return;
+    rect.setAttribute("x",g[0]); rect.setAttribute("y",g[1]);
+    rect.setAttribute("width",g[2]); rect.setAttribute("height",cg.h);
+    text.setAttribute("x",g[0]+g[2]/2); text.setAttribute("y",g[1]+cg.dy);
+    text.setAttribute("font-size",cg.font);
+  });
+  var sg = mobile ? SIDE_LAB.mobile : SIDE_LAB.desktop;
+  if(embEls.sideLabels){
+    embEls.sideLabels.setAttribute("font-size",sg.font);
+    embEls.sideLabels.setAttribute("stroke-width",sg.stroke);
+  }
+  Object.keys(sg).forEach(function(id){
+    if(id==="font"||id==="tongue"||id==="stroke") return;
+    var el = document.getElementById(id);
+    if(el){ el.setAttribute("x",sg[id][0]); el.setAttribute("y",sg[id][1]); }
+  });
+  if(embEls.tongueLab) embEls.tongueLab.setAttribute("font-size",sg.tongue);
+  if(frontEls.frontLabels) frontEls.frontLabels.setAttribute("font-size", mobile?18:13);
+}
+
+/* ============ 管体図 ============ */
+var tubeEls = {};
+var VALVE_X = [196, 268, 340];
+var SLIDE_DEPTH = [64, 38, 88];
+function buildTube(){
+  var s = "";
+  s += '<path d="M18,138 L52,142 L52,158 L18,162 Z" fill="#c99a35" stroke="#8a641c"/>';
+  s += '<path d="M52,143 L150,146 L150,154 L52,157 Z" fill="#d9ab45" stroke="#8a641c"/>';
+  s += '<text x="92" y="130" text-anchor="middle" class="svg-lab">リードパイプ</text>';
+  s += '<rect x="150" y="146" width="250" height="9" fill="#d9ab45" stroke="#8a641c"/>';
+  for(var i=0;i<3;i++){
+    var x=VALVE_X[i], d=SLIDE_DEPTH[i];
+    s += '<path d="M'+(x-13)+',176 L'+(x-13)+','+(176+d)+' Q'+(x-13)+','+(190+d)+' '+x+','+(190+d)+
+         ' Q'+(x+13)+','+(190+d)+' '+(x+13)+','+(176+d)+' L'+(x+13)+',176" fill="none" stroke="#b8862b" stroke-width="9"/>';
+    s += '<path d="M'+(x-13)+',176 L'+(x-13)+','+(176+d)+' Q'+(x-13)+','+(190+d)+' '+x+','+(190+d)+
+         ' Q'+(x+13)+','+(190+d)+' '+(x+13)+',176" fill="none" stroke="#8a641c" stroke-width="1.2"/>';
+  }
+  s += '<polyline id="airPath" fill="none" stroke="#2e6f6a" stroke-width="4" stroke-linejoin="round" stroke-dasharray="9 7" opacity="0.9"/>';
+  for(i=0;i<3;i++){
+    x=VALVE_X[i];
+    s += '<g id="pistonG'+i+'"><rect x="'+(x-4)+'" y="66" width="8" height="52" fill="#8a641c"/>' +
+         '<ellipse cx="'+x+'" cy="60" rx="21" ry="9" fill="#e8dcc0" stroke="#8a641c" stroke-width="2"/></g>';
+    s += '<rect x="'+(x-23)+'" y="112" width="46" height="66" rx="5" fill="#c99a35" stroke="#8a641c" stroke-width="1.6"/>';
+    s += '<text x="'+x+'" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="#fff6dd">'+(i+1)+'番</text>';
+    var lab = ["全音 +12.3%","半音 +6.0%","短3度 +18.9%"][i];
+    s += '<text x="'+x+'" y="'+(206+SLIDE_DEPTH[i])+'" text-anchor="middle" class="svg-lab">'+lab+'</text>';
+  }
+  s += '<path d="M400,146 L470,143 Q522,140 540,104 L540,196 Q522,160 470,157 L400,155 Z" fill="#d9ab45" stroke="#8a641c" stroke-width="1.6"/>';
+  s += '<ellipse cx="540" cy="150" rx="7" ry="46" fill="#8a641c"/>';
+  s += '<text x="486" y="130" text-anchor="middle" class="svg-lab">ベル</text>';
+  document.getElementById("tube").innerHTML = s;
+  tubeEls.path = document.getElementById("airPath");
+  tubeEls.pistons = [0,1,2].map(function(i){return document.getElementById("pistonG"+i);});
+}
+function drawTube(){
+  var pts = [[26,150],[150,150]];
+  for(var i=0;i<3;i++){
+    var x=VALVE_X[i];
+    if(state.valves[i]){
+      var d=SLIDE_DEPTH[i];
+      pts.push([x-13,150],[x-13,183+d],[x+13,183+d],[x+13,150]);
+    } else {
+      pts.push([x,150]);
+    }
+    tubeEls.pistons[i].setAttribute("transform", "translate(0,"+(13*dispValves[i]).toFixed(1)+")");
+  }
+  pts.push([400,150],[486,150],[536,150]);
+  tubeEls.path.setAttribute("points", pts.map(function(p){return p.join(",");}).join(" "));
+}
+
+/* ============ 音（Web Audio合成） ============ */
+var AC = null, voice = null;
+function ensureAudio(){
+  if(AC) { if(AC.state==="suspended") AC.resume(); return; }
+  AC = new (window.AudioContext||window.webkitAudioContext)();
+  var comp = AC.createDynamicsCompressor();
+  comp.threshold.value=-18; comp.ratio.value=6;
+  comp.connect(AC.destination);
+  AC._out = comp;
+  var delay=AC.createDelay(0.5); delay.delayTime.value=0.09;
+  var fb=AC.createGain(); fb.gain.value=0.22;
+  var wet=AC.createGain(); wet.gain.value=0.16;
+  var damp=AC.createBiquadFilter(); damp.type="lowpass"; damp.frequency.value=2200;
+  delay.connect(damp); damp.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(comp);
+  AC._verb = delay;
+  var len = AC.sampleRate*2, buf = AC.createBuffer(1,len,AC.sampleRate), ch = buf.getChannelData(0);
+  for(var i=0;i<len;i++) ch[i]=Math.random()*2-1;
+  AC._noiseBuf = buf;
+}
+function harmAmp(k, f, dyn){
+  var formant = 1 + 0.9*Math.exp(-Math.pow((k*f-1500)/750,2));
+  var bright = 0.75 + 0.55*dyn;
+  return formant/Math.pow(k, 1.55-bright*0.55);
+}
+/* 高音域ほどゲインを抑え、耳に刺さらないようにする */
+function freqGain(f){
+  return f<=650 ? 1 : Math.max(0.36, Math.pow(650/f, 0.38));
+}
+function partialGain(k, f, dyn, norm){
+  if(k*f > 16000) return 0;
+  return harmAmp(k,f,dyn)/norm;
+}
+function startVoice(){
+  ensureAudio();
+  if(voice) return;
+  var c = compute(state.valves, state.harmonic), f = c.freq, dyn = state.dyn;
+  var t = AC.currentTime;
+  var amp = AC.createGain(); amp.gain.value = 0;
+  var filt = AC.createBiquadFilter(); filt.type="lowpass"; filt.Q.value=0.4;
+  filt.frequency.value = Math.min(6500, 900 + f*3.2*(0.6+dyn));
+  amp.connect(filt); filt.connect(AC._out); filt.connect(AC._verb);
+  var oscs=[], gains=[], norm=0, k;
+  for(k=1;k<=12;k++) norm += harmAmp(k,f,dyn);
+  for(k=1;k<=12;k++){
+    var o=AC.createOscillator(); o.type="sine"; o.frequency.value=f*k;
+    var g=AC.createGain(); g.gain.value=partialGain(k,f,dyn,norm);
+    o.connect(g); g.connect(amp); o.start();
+    oscs.push(o); gains.push(g);
+  }
+  var noise=AC.createBufferSource(); noise.buffer=AC._noiseBuf; noise.loop=true;
+  var bp=AC.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=Math.min(4200,f*4+600); bp.Q.value=0.7;
+  var ng=AC.createGain(); ng.gain.value=0;
+  noise.connect(bp); bp.connect(ng); ng.connect(AC._out); noise.start();
+  var peak = (0.05 + 0.20*dyn) * freqGain(f);
+  var atk = state.tonguing ? 0.014 : 0.10;
+  amp.gain.setValueAtTime(0,t);
+  amp.gain.linearRampToValueAtTime(peak*(state.tonguing?1.18:1), t+atk);
+  if(state.tonguing) amp.gain.setTargetAtTime(peak, t+atk, 0.05);
+  ng.gain.setValueAtTime(state.tonguing?0.05:0.012, t);
+  ng.gain.setTargetAtTime(0.008+0.014*dyn, t+0.02, 0.06);
+  voice = { oscs:oscs, gains:gains, amp:amp, filt:filt, noise:noise, ng:ng, bp:bp, peak:peak };
+}
+function updateVoice(){
+  if(!voice||!AC) return;
+  var c=compute(state.valves,state.harmonic), f=c.freq, dyn=state.dyn, t=AC.currentTime;
+  var norm=0,k; for(k=1;k<=12;k++) norm+=harmAmp(k,f,dyn);
+  for(k=1;k<=12;k++){
+    voice.oscs[k-1].frequency.setTargetAtTime(f*k, t, 0.024); /* 約70msで到達する短いグライド。クリック回避・グリッサンド化しない */
+    voice.gains[k-1].gain.setTargetAtTime(partialGain(k,f,dyn,norm), t, 0.05);
+  }
+  voice.filt.frequency.setTargetAtTime(Math.min(6500,900+f*3.2*(0.6+dyn)), t, 0.05);
+  voice.bp.frequency.setTargetAtTime(Math.min(4200,f*4+600), t, 0.05);
+  voice.peak = (0.05+0.20*dyn) * freqGain(f);
+  voice.amp.gain.setTargetAtTime(voice.peak, t, 0.06);
+}
+function stopVoice(){
+  if(!voice||!AC) return;
+  var v=voice; voice=null;
+  var t=AC.currentTime;
+  v.amp.gain.cancelScheduledValues(t);
+  v.amp.gain.setTargetAtTime(0,t,0.035);
+  v.ng.gain.setTargetAtTime(0,t,0.03);
+  setTimeout(function(){
+    v.oscs.forEach(function(o){try{o.stop();}catch(e){}});
+    try{v.noise.stop();}catch(e){}
+    v.amp.disconnect();
+  }, 260);
+}
+
+/* ============ 標準運指（運指表用） ============ */
+var SEMI_VALVES = {0:[0,0,0],1:[0,1,0],2:[1,0,0],3:[1,1,0],4:[0,1,1],5:[1,0,1],6:[1,1,1]};
+function standardFingering(midi){
+  var hs=[2,3,4,5,6,8,9,10,12,16];
+  for(var j=0;j<hs.length;j++){
+    var semi = 48+Math.round(12*Math.log2(hs[j]))-midi;
+    if(semi>=0 && semi<=6){
+      return { valves:SEMI_VALVES[semi].map(Boolean), harmonic:hs[j], semi:semi };
+    }
+  }
+  return null;
+}
+function dotsHTML(v){
+  return '<span class="dots">'+v.map(function(on){return '<i class="'+(on?"on":"")+'"></i>';}).join("")+'</span>';
+}
+
+/* ============ UI構築 ============ */
+var $ = function(id){return document.getElementById(id);};
+var pistonBtns=[], stripCells=[], chartCells={}, chartBtns=[], hstripEl=null;
+
+function buildControls(){
+  var p=$("pistons");
+  ["J","K","L"].forEach(function(key,i){
+    var b=document.createElement("button");
+    b.className="piston"; b.setAttribute("aria-pressed","false");
+    b.setAttribute("aria-label",(i+1)+"番ピストン");
+    b.innerHTML='<span class="cap">'+(i+1)+'</span><span class="stem"></span><span class="key">'+key+' キー</span>';
+    b.addEventListener("click",function(){ toggleValve(i); });
+    p.appendChild(b); pistonBtns.push(b);
+  });
+  // 倍音列（第1〜16倍音）: デスクトップは下部バー、モバイルは音表示の下
+  var head=document.createElement("h2");
+  head.className="harm-head";
+  head.innerHTML='倍音列 <span class="sub">記譜音・¢は平均律との偏り</span>';
+  $("harmSlotMobile").appendChild(head);
+  hstripEl=document.createElement("div");
+  hstripEl.className="hstrip"; hstripEl.id="hstrip";
+  hstripEl.setAttribute("aria-label","倍音列（第1から第16倍音）");
+  for(var n=1;n<=MAX_HARM;n++)(function(n){
+    var b=document.createElement("button");
+    b.className="hcell"; b.setAttribute("aria-pressed","false");
+    b.setAttribute("aria-label","第"+n+"倍音");
+    b.addEventListener("click",function(){ setHarmonic(n); });
+    hstripEl.appendChild(b); stripCells.push(b);
+  })(n);
+  placeHarmonics();
+  /* 運指表: オクターブごとのグリッド。表示は音名とドット図だけ
+     （倍音・¢などの数値は演奏画面の読み出しで確認する） */
+  var chart=$("chart");
+  [[54,59],[60,71],[72,83],[84,96]].forEach(function(range,gi){
+    var group=document.createElement("div"); group.className="cgroup";
+    var lab=document.createElement("div"); lab.className="cgroup-lab";
+    lab.textContent=noteName(range[0]).text+"–"+noteName(range[1]).text;
+    group.appendChild(lab);
+    var grid=document.createElement("div"); grid.className="cgrid"+(gi===0?" offset":"");
+    for(var midi=range[0];midi<=range[1];midi++)(function(midi){
+      var f=standardFingering(midi);
+      var cell=document.createElement("div"); cell.className="ccell";
+      cell.appendChild(fingeringButton(midi,f,true));
+      var alts=document.createElement("div"); alts.className="alts";
+      alternateFingerings(midi,f).forEach(function(alt){
+        alts.appendChild(fingeringButton(midi,alt,false));
+      });
+      cell.appendChild(alts);
+      grid.appendChild(cell); chartCells[midi]=cell;
+    })(midi);
+    group.appendChild(grid);
+    chart.appendChild(group);
+  });
+}
+function fingeringButton(midi,f,isMain){
+  var c=compute(f.valves,f.harmonic);
+  var b=document.createElement("button");
+  b.className=isMain?"fmain":"falt";
+  var cents=(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢";
+  b.innerHTML=(isMain?'<span class="nm">'+noteName(midi).text+"</span>":"")+dotsHTML(f.valves);
+  b.setAttribute("aria-label",noteName(midi).text+" "+(isMain?"通常運指":"代え指")+" "+
+    fingeringText(f.valves)+" 第"+f.harmonic+"倍音 "+cents);
+  b.addEventListener("click",function(){
+    state.valves=f.valves.slice(); state.harmonic=f.harmonic; refresh();
+    document.querySelector('.tabs button[data-tab="play"]').click();
+  });
+  chartBtns.push({el:b, valves:f.valves, harmonic:f.harmonic});
+  return b;
+}
+/* 代え指: 同じ記譜音を出せる（運指×倍音）のうち、¢の偏りが
+   ±65¢以内のもの。偏りの小さい順。 */
+function alternateFingerings(midi, main){
+  var out=[];
+  for(var mask=0;mask<8;mask++){
+    var v=[!!(mask&1),!!(mask&2),!!(mask&4)];
+    for(var h=2;h<=MAX_HARM;h++){
+      var c=compute(v,h);
+      if(c.writtenMidi!==midi) continue;
+      if(h===main.harmonic && v[0]===main.valves[0]&&v[1]===main.valves[1]&&v[2]===main.valves[2]) continue;
+      if(Math.abs(c.cents)>65) continue;
+      out.push({valves:v, harmonic:h, cents:c.cents});
+    }
+  }
+  out.sort(function(a,b){return Math.abs(a.cents)-Math.abs(b.cents);});
+  return out;
+}
+function placeHarmonics(){
+  if(!hstripEl) return;
+  var mobile = window.matchMedia("(max-width:900px)").matches;
+  var slot = $(mobile ? "harmSlotMobile" : "harmSlotBottom");
+  if(hstripEl.parentNode !== slot) slot.appendChild(hstripEl);
+}
+
+/* ============ 表示更新 ============
+   シームレス遷移: 表示用パラメータ dispEst を目標 targetEst へ
+   指数補間（τ≈80ms、約95%到達まで約240ms）で追従させる。
+   ease-out相当の減速で、連続操作時は現在値から再ターゲット
+   するだけなので遅延が蓄積しない。舌・筋束・チップ・数値は
+   すべて同じ補間値から描くため一体で動く。 */
+var curEst=null, targetEst=null, dispEst=null;
+var dispValves=[0,0,0], blowAmp=0, needsRender=true;
+var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function renderDisp(vib){
+  var est=dispEst;
+  drawEmbouchure(est, vib, blowAmp);
+  drawFront(est, vib);
+  $("gPress").innerHTML=est.pressure.toFixed(1)+' <small>kPa</small>';
+  $("gAper").innerHTML=est.aperture.toFixed(1)+' <small>mm</small>';
+  $("gTension").innerHTML=Math.round(est.tension*100)+'<small>%</small>';
+  $("gFlow").innerHTML=est.flow.toFixed(0)+' <small>L/分</small>';
+  $("bFlow").style.width=Math.min(100,est.flow/30*100)+"%";
+  $("gVowel").textContent=vowelOf(est.tongue)+" "+Math.round(est.tongue*100)+"%";
+  $("bVowel").style.width=(est.tongue*100)+"%";
+  if(tubeEls.path) tubeEls.path.setAttribute("opacity",(0.55+0.45*blowAmp).toFixed(2));
+}
+function refresh(){
+  var c=compute(state.valves,state.harmonic);
+  var est=estimates(c.freq,state.dyn); curEst=est;
+  $("staff").innerHTML=staffSVG(c.writtenMidi);
+  $("rWritten").textContent=noteName(c.writtenMidi).text;
+  $("rConcert").textContent=noteName(c.concertMidi).text;
+  $("rFreq").textContent=c.freq.toFixed(1)+" Hz";
+  $("rHarm").textContent="第"+state.harmonic+"倍音"+(state.harmonic===1?"（ペダル）":"");
+  $("rFing").textContent=fingeringText(state.valves);
+  $("rTube").textContent="約"+Math.round(c.tubeCm)+" cm（×"+c.actual.toFixed(3)+"）";
+  var deficit=(c.ideal-c.actual)/c.ideal*100;
+  $("rDeficit").textContent=deficit.toFixed(2)+"%（+"+c.valveCents.toFixed(0)+"¢）";
+  var pull=(c.ideal-c.actual)*OPEN_TUBE_CM*10/2;
+  $("rPull").textContent=pull>0.5 ? "約"+pull.toFixed(0)+" mm" : "ほぼ不要";
+  var rc=$("rCents");
+  rc.textContent=(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢（平均律比）";
+  rc.className = c.cents>6 ? "cents-sharp" : c.cents<-6 ? "cents-flat" : "";
+  pistonBtns.forEach(function(b,i){ b.setAttribute("aria-pressed",String(state.valves[i])); });
+  /* 図・数値は目標値へ補間して描く（renderDisp）。初回は即時表示 */
+  targetEst = est;
+  if(!dispEst){ dispEst = Object.assign({}, est); dispValves = state.valves.map(function(v){return v?1:0;}); }
+  needsRender = true;
+  drawTube();
+  var tn=$("tuneNote");
+  if(c.valveCents>18){
+    var pullMm=(c.ideal-c.actual)*OPEN_TUBE_CM*10/2;
+    tn.textContent=fingeringText(state.valves)+" は管長が不足し約+"+c.valveCents.toFixed(0)+
+      "¢高くなる。3番トリガー（1番サドル）でスライドを約"+pullMm.toFixed(0)+"mm出して管を伸ばすと下がる。";
+  } else if(c.valveCents>5){
+    tn.textContent=fingeringText(state.valves)+" は管長比から約+"+c.valveCents.toFixed(0)+"¢高め。耳と唇で合わせる範囲。";
+  } else {
+    tn.textContent="この運指は管長比の不足がほぼない（約+"+c.valveCents.toFixed(0)+"¢）。";
+  }
+  for(var n=1;n<=MAX_HARM;n++){
+    var hc=compute(state.valves,n);
+    stripCells[n-1].innerHTML='<span class="n">第'+n+'倍音</span>'+
+      '<span class="nm">'+noteName(hc.writtenMidi).text+'</span>'+
+      '<span class="c">'+(hc.cents>=0?"+":"")+hc.cents.toFixed(0)+'¢</span>';
+    stripCells[n-1].setAttribute("aria-pressed",String(state.harmonic===n));
+  }
+  Object.keys(chartCells).forEach(function(m){
+    chartCells[m].classList.toggle("cur", Number(m)===c.writtenMidi);
+  });
+  chartBtns.forEach(function(cb){
+    cb.el.classList.toggle("sel", cb.harmonic===state.harmonic &&
+      cb.valves[0]===state.valves[0] && cb.valves[1]===state.valves[1] && cb.valves[2]===state.valves[2]);
+  });
+  updateVoice();
+}
+function toggleValve(i){ state.valves[i]=!state.valves[i]; refresh(); }
+function setHarmonic(n){ state.harmonic=clamp(n,1,MAX_HARM); refresh(); }
+
+/* ============ タブ ============ */
+function initTabs(){
+  var btns=document.querySelectorAll(".tabs button");
+  btns.forEach(function(b){
+    b.addEventListener("click",function(){
+      btns.forEach(function(x){ x.setAttribute("aria-selected",String(x===b)); });
+      ["play","chart"].forEach(function(name){
+        $("panel-"+name).hidden = name!==b.getAttribute("data-tab");
+      });
+    });
+  });
+}
+
+/* ============ 入力 ============ */
+function setBlowing(on){
+  if(on===state.blowing) return;
+  state.blowing=on;
+  $("blowBtn").classList.toggle("blowing",on);
+  if(on) startVoice(); else stopVoice();
+  needsRender = true; /* 振幅・息の流れは blowAmp の補間で滑らかに立ち上がる／減衰する */
+}
+function init(){
+  buildControls(); buildEmbouchure(); buildFront(); buildTube();
+  applyFigureScale();
+  initTabs(); refresh();
+  window.addEventListener("resize", function(){ placeHarmonics(); applyFigureScale(); });
+  var bb=$("blowBtn");
+  bb.addEventListener("pointerdown",function(e){ e.preventDefault(); bb.setPointerCapture(e.pointerId); setBlowing(true); });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){
+    bb.addEventListener(ev,function(){ setBlowing(false); });
+  });
+  bb.addEventListener("contextmenu",function(e){e.preventDefault();});
+  $("tgTongue").addEventListener("click",function(){
+    state.tonguing=true;
+    $("tgTongue").setAttribute("aria-pressed","true");
+    $("tgBreath").setAttribute("aria-pressed","false");
+  });
+  $("tgBreath").addEventListener("click",function(){
+    state.tonguing=false;
+    $("tgBreath").setAttribute("aria-pressed","true");
+    $("tgTongue").setAttribute("aria-pressed","false");
+  });
+  var dynNames=["pp","p","mp","mf","f","ff"];
+  $("dyn").addEventListener("input",function(e){
+    state.dyn=e.target.value/100;
+    $("dynOut").textContent=dynNames[Math.min(5,Math.floor(state.dyn*6))];
+    refresh();
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.repeat) return;
+    var k=e.key.toLowerCase();
+    if(k==="j") toggleValve(0);
+    else if(k==="k") toggleValve(1);
+    else if(k==="l") toggleValve(2);
+    else if(k==="1") toggleValve(0);
+    else if(k==="2") toggleValve(1);
+    else if(k==="3") toggleValve(2);
+    else if(e.key==="ArrowUp"){ e.preventDefault(); setHarmonic(state.harmonic+1); }
+    else if(e.key==="ArrowDown"){ e.preventDefault(); setHarmonic(state.harmonic-1); }
+    else if(e.key===" "){ e.preventDefault(); setBlowing(true); }
+  });
+  document.addEventListener("keyup",function(e){
+    if(e.key===" "){ e.preventDefault(); setBlowing(false); }
+  });
+  window.addEventListener("blur",function(){ setBlowing(false); });
+  var dash=0, lastTs=0;
+  function loop(ts){
+    requestAnimationFrame(loop);
+    if(!dispEst || !targetEst) return;
+    var dt = lastTs ? Math.min(50, ts-lastTs) : 16;
+    lastTs = ts;
+    var reduced = reduceMotion.matches;
+    /* 指数補間: 残差が毎フレーム一定率で減る ease-out 型 */
+    var kEst  = reduced ? 1 : 1-Math.exp(-dt/80);
+    var kAmp  = reduced ? 1 : 1-Math.exp(-dt/(state.blowing?70:130));
+    var kValve= reduced ? 1 : 1-Math.exp(-dt/45);
+    var moving = false;
+    ["pressure","aperture","flow","tongue","tension","dyn"].forEach(function(f){
+      var d = targetEst[f]-dispEst[f];
+      if(Math.abs(d) > Math.max(0.0004, Math.abs(targetEst[f])*0.0006)) moving = true;
+      dispEst[f] += d*kEst;
+      if(Math.abs(targetEst[f]-dispEst[f]) <= Math.max(0.0004, Math.abs(targetEst[f])*0.0006)) dispEst[f]=targetEst[f];
+    });
+    var ampTarget = state.blowing ? 1 : 0;
+    if(Math.abs(ampTarget-blowAmp) > 0.001) moving = true;
+    blowAmp += (ampTarget-blowAmp)*kAmp;
+    if(Math.abs(ampTarget-blowAmp) <= 0.001) blowAmp = ampTarget;
+    for(var i=0;i<3;i++){
+      var vt = state.valves[i] ? 1 : 0;
+      if(Math.abs(vt-dispValves[i]) > 0.001){
+        moving = true;
+        dispValves[i] += (vt-dispValves[i])*kValve;
+        if(Math.abs(vt-dispValves[i]) <= 0.001) dispValves[i]=vt;
+        tubeEls.pistons[i].setAttribute("transform","translate(0,"+(13*dispValves[i]).toFixed(1)+")");
+      }
+    }
+    if(!moving && !state.blowing && !needsRender) return;
+    needsRender = false;
+    var vib = reduced ? 0 : Math.sin(ts/28)*blowAmp;
+    if(blowAmp > 0.001){
+      dash -= 2.4*blowAmp*(dt/16.7);
+      embEls.air.setAttribute("stroke-dashoffset",dash);
+      tubeEls.path.setAttribute("stroke-dashoffset",dash);
+    }
+    renderDisp(vib);
+  }
+  requestAnimationFrame(loop);
+}
+document.addEventListener("DOMContentLoaded",init);
+</script>
+</body>
+</html>
