@@ -223,10 +223,10 @@ footer a{color:#8fe0d4}
         </figure>
       </div>
       <div class="emb-readout">
-        <span class="ro"><span class="lab">アパーチャ径</span><span class="num" id="gAper">— <small>mm</small></span></span>
-        <span class="ro"><span class="lab">息の圧力</span><span class="num" id="gPress">— <small>kPa</small></span></span>
+        <span class="ro"><span class="lab">アパーチャ開口</span><span class="num" id="gAper">— <small>mm</small></span></span>
+        <span class="ro"><span class="lab">口腔圧</span><span class="num" id="gPress">— <small>kPa</small></span></span>
         <span class="ro"><span class="lab">口まわりの張り</span><span class="num" id="gTension">—<small>%</small></span></span>
-        <span class="est">いずれも推定値</span>
+        <span class="est">発音中は物理モデルの値</span>
       </div>
       <p class="note">流量 <b id="gFlow">—</b>・舌のアーチ <b id="gVowel">o</b>（推定）。
       断面は正中矢状断面で、咬筋・頬筋などの側方構造は正面図にのみ描く。</p>
@@ -255,12 +255,23 @@ footer a{color:#8fe0d4}
   <h2 class="sec-head">奏者とマウスピース</h2>
   <div class="paper">
     <div class="set-grid">
+      <div class="set-item"><label for="selInst">楽器</label>
+        <select id="selInst">
+          <option value="bach180" selected>Bach Stradivarius 180ML（37ベル・標準）</option>
+          <option value="bach180s">Bach 180ML 銀メッキ（180S37）</option>
+          <option value="bachGold">Bach 180ML ゴールドブラスベル</option>
+          <option value="yamaha8335">Yamaha YTR-8335 Xeno</option>
+          <option value="schilkeB1">Schilke B1</option>
+          <option value="conn38b">Conn 38B Connstellation</option>
+        </select><span class="val" id="instDesc"></span></div>
       <div class="set-item"><label for="selMp">マウスピース</label>
         <select id="selMp">
           <option value="standard">標準（7C相当・中カップ）</option>
           <option value="deep">深いカップ（3C相当・太い音）</option>
           <option value="shallow">浅いカップ（リード向き・明るい）</option>
           <option value="cornet">コルネット寄り（Vカップ・柔らかい）</option>
+          <option value="yamaha17c4">ヤマハ TR-17C4（1C相当・大リム）</option>
+          <option value="gr64es">GR 64ES（極浅カップ・リード）</option>
         </select><span class="val" id="mpDesc"></span></div>
       <div class="set-item"><label for="selMute">ミュート</label>
         <select id="selMute">
@@ -269,12 +280,19 @@ footer a{color:#8fe0d4}
           <option value="cup">カップ</option>
           <option value="harmon">ハーマン（ステムなし）</option>
         </select></div>
-      <div class="set-item"><label for="selBore">ボアサイズ</label>
+      <div class="set-item"><label for="selBore">ボアサイズ（楽器指定を上書き）</label>
         <select id="selBore">
           <option value="11.66">ML 11.66mm（.459"）</option>
           <option value="11.73">L 11.73mm（.462"）</option>
           <option value="11.89">XL 11.89mm（.468"）</option>
           <option value="11.51">M 11.51mm（.453"）</option>
+        </select></div>
+      <div class="set-item"><label for="selTemp">気温（音速補正）</label>
+        <select id="selTemp">
+          <option value="10">10℃</option>
+          <option value="20" selected>20℃</option>
+          <option value="25">25℃</option>
+          <option value="30">30℃</option>
         </select></div>
       <div class="set-item"><label for="selRef">基準ピッチ</label>
         <select id="selRef">
@@ -344,7 +362,20 @@ footer a{color:#8fe0d4}
       <thead><tr><th>項目</th><th>値</th><th>区分</th><th>出典・根拠</th></tr></thead>
       <tbody id="dimTable"></tbody>
     </table>
-    <p class="note">周波数・管長比・¢偏差は上の寸法からの計算値。息の圧力・アパーチャ・筋活動度・流量は推定値で、実測ではない。</p>
+    <h2 style="margin-top:14px">入力インピーダンス <span class="sub" id="zSub"></span></h2>
+    <svg id="zSvg" viewBox="0 0 720 200" style="width:100%;display:block" role="img" aria-label="管の入力インピーダンス曲線"></svg>
+    <p class="note" id="zNote"></p>
+    <p class="note">物理モデル: マウスピース（カップ容積＝シャント容量、スロート、バックボア）→リードパイプ→
+    バルブ管（押下バルブの追加管長とスライド伸長）→ベルフレア（36分割）→放射インピーダンス、を伝送線路の
+    縦続行列で計算し、Kirchhoffの粘性・熱伝導境界層損失と壁振動損失（推定項）、気温による音速 c=331.3√(1+T/273.15) を含む。
+    ピーク周波数が倍音列と¢偏差を決める。発音はウェーブガイド管（往復遅延＝ピークから決まる基音周期×開口端補正係数、
+    ベル反射＝符号反転＋1次ローパス）と1質量唇リード（m·x″+r·x′+k·x=S(p<sub>口</sub>−p<sub>mp</sub>)−Bernoulli吸着、
+    流量はBernoulli抵抗＋開口チャネルの空気イナータンス）の結合で、ピッチは与えずに発振で決まる。
+    唇質量・有効受圧面積・壁損失係数は推定パラメータ。開放第3倍音がA=442のF4に合うよう有効管長を一括校正している
+    （チューニングスライド位置に相当）。定式化の出典: Fletcher &amp; Rossing『The Physics of Musical Instruments』、
+    Campbell, Gilbert &amp; Myers『The Science of Brass Instruments』、Berjamin他 Acta Acustica 2015（1質量唇モデル）、
+    Bilbao &amp; Chick JASA 2013（実測ピーク照合）。楽器・マウスピースの公称仕様は各メーカー公表値（下表）、
+    素材による壁損失・放射の差は推定で、劇的な差は付けていない。</p>
   </div>
 </section>
 
@@ -378,22 +409,52 @@ var state = {
   vibCents:0, demo:false
 };
 var settings = {
-  mp:"standard", mute:"none", bore:11.66, refA:442, mic:"front",
+  inst:"bach180", mp:"standard", mute:"none", bore:11.66, boreOverride:false,
+  refA:442, mic:"front", tempC:20,
   slideMode:"auto", slide1:0, slide3:0, latency:"balanced"
 };
+/* 楽器プリセット: 公称仕様はメーカー公表値。wallLoss/refl/bellFcは
+   素材・仕上げ・重量による壁振動損失と放射の推定パラメータ。
+   ピストン素材は操作感・耐久性が主で音響モデルには入れていない。 */
+var INSTRUMENTS = {
+  bach180:{ name:"Bach Stradivarius 180ML", bore:11.66, wallLoss:0.0030,
+    geom:{bellR:0.061,bellP:5.2,leadR:0.0040}, refl:0.90, bellFc:1200,
+    desc:"MLボア.459\u2033(11.66mm)・37ベル(イエローブラス1枚手作り・約122mm)・25リードパイプ・モネルピストン・クリアラッカー（Bach公式仕様）。ニュートラル基準。" },
+  bach180s:{ name:"Bach 180ML 銀メッキ", bore:11.66, wallLoss:0.0027,
+    geom:{bellR:0.061,bellP:5.2,leadR:0.0040}, refl:0.905, bellFc:1280,
+    desc:"180S37。銀メッキは壁表面の減衰が僅かに小さいとして壁損失を推定で少し下げ、高域放射を少し上げた。" },
+  bachGold:{ name:"Bach 180ML ゴールドブラスベル", bore:11.66, wallLoss:0.0034,
+    geom:{bellR:0.061,bellP:5.2,leadR:0.0040}, refl:0.895, bellFc:1120,
+    desc:"銅含有率の高いゴールドブラスベル。壁損失を推定で少し上げ、高域放射を少し下げた（暗め方向）。" },
+  yamaha8335:{ name:"Yamaha YTR-8335 Xeno", bore:11.65, wallLoss:0.0028,
+    geom:{bellR:0.0615,bellP:5.0,leadR:0.0041}, refl:0.902, bellFc:1240,
+    desc:"MLボア11.65mm・ベル123mm イエローブラス1枚・重量級・モネルピストン（Yamaha公表仕様）。" },
+  schilkeB1:{ name:"Schilke B1", bore:11.68, wallLoss:0.0036,
+    geom:{bellR:0.0635,bellP:4.6,leadR:0.0042}, refl:0.892, bellFc:1350,
+    desc:"MLボア.460\u2033(11.68mm)・#1ベル127mm大スロート・リバースリードパイプ・軽量（Schilke公表仕様）。大ベルで放射を広くした。" },
+  conn38b:{ name:"Conn 38B Connstellation", bore:11.13, wallLoss:0.0024,
+    geom:{bellR:0.065,bellP:4.8,leadR:0.0038}, refl:0.91, bellFc:1150,
+    desc:"#1ボア.438\u2033(11.13mm)スモールボア・5-1/8\u2033(約130mm)Electro-Dベル・ニッケルメッキ（Conn公表/資料値）。細ボア+大ベルの組み合わせ。" }
+};
 var MP_PRESETS = {
-  standard:{ name:"標準（7C相当）", rim:16.3, cup:10.5, throat:3.66, bright:0, resist:0,
+  standard:{ name:"標準（7C相当）", rim:16.3, cup:10.5, throat:3.66, backbore:10.6, bright:0, resist:0,
     desc:"リム内径16.3mm・スロート#27（3.66mm）相当の代表値",
     note:"中庸なカップ。抵抗と明るさの基準として扱う。" },
-  deep:{ name:"深いカップ（3C相当）", rim:16.9, cup:13.5, throat:3.80, bright:-0.35, resist:0.15,
+  deep:{ name:"深いカップ（3C相当）", rim:16.9, cup:13.5, throat:3.80, backbore:10.8, bright:-0.35, resist:0.15,
     desc:"リム内径16.9mm・深めカップの代表値",
     note:"カップ容積が大きく音は太く暗め。息の抵抗はやや増える（推定）。" },
-  shallow:{ name:"浅いカップ（リード向き）", rim:16.0, cup:7.5, throat:3.50, bright:0.45, resist:-0.1,
+  shallow:{ name:"浅いカップ（リード向き）", rim:16.0, cup:7.5, throat:3.50, backbore:10.2, bright:0.45, resist:-0.1,
     desc:"浅いカップ・細めスロートの代表値",
     note:"高音域の反応は速いが音は明るく細くなりやすい（推定）。" },
-  cornet:{ name:"コルネット寄り（Vカップ）", rim:16.5, cup:15.0, throat:4.00, bright:-0.55, resist:0.25,
+  cornet:{ name:"コルネット寄り（Vカップ）", rim:16.5, cup:15.0, throat:4.00, backbore:11.0, bright:-0.55, resist:0.25,
     desc:"V字カップ・太いスロートの代表値",
-    note:"柔らかく丸い音。抵抗は大きめ（推定）。" }
+    note:"柔らかく丸い音。抵抗は大きめ（推定）。" },
+  yamaha17c4:{ name:"ヤマハ TR-17C4（1C相当）", rim:17.3, cup:11.5, throat:3.65, backbore:10.6, bright:-0.15, resist:0.1,
+    desc:"リム内径17.30mm・スロート3.65mm・カップC（ヤマハ公式公表値）。ヤマハに「1C」という型番はなく、Bach 1C相当はTR-17C4。",
+    note:"大リムで唇の有効振動面積が大きく、カップ容積も大きい。低中音域の豊かさ方向（カップ深さは推定）。" },
+  gr64es:{ name:"GR 64ES", rim:16.26, cup:5.8, throat:3.66, backbore:10.3, bright:0.55, resist:-0.15,
+    desc:"r2=.640\u2033(16.26mm)・ES極小容積カップ・#1バックボア（GR公表仕様）。カップ深さ・スロートは推定。",
+    note:"極浅カップでマウスピース共鳴が高く、高音域の抵抗感と明るさ方向。唇が底付きしやすい浅さ。" }
 };
 var MIC_PRESETS = {
   front:{ name:"ベル正面 30cm", bright:0.15, gain:1, verb:0.08,
@@ -951,6 +1012,244 @@ function slideExtensionMm(c){
   var s1 = state.valves[0] ? Math.min(25,Math.max(0,pull-s3)) : 0;
   return { s1:s1, s3:s3, total:s1+s3 };
 }
+
+/* ============ 物理モデル（伝送線路＋ウェーブガイド＋唇） ============ */
+"use strict";
+/* 物理モデル: 伝送線路インピーダンス + ウェーブガイド管 + 1質量唇リード
+   定式化の出典: Fletcher & Rossing, The Physics of Musical Instruments
+   (唇リード・Bernoulli流量・放射インピーダンス);
+   Berjamin et al., Acta Acustica 2015 (1質量唇モデル
+   m y''+r y'+k(y-yeq)=A(pm-pe)); Campbell, Gilbert & Myers,
+   The Science of Brass Instruments (伝送線路・粘性熱損失);
+   Bilbao & Chick, JASA 2013 (実測ピークとの照合).
+   コードは自前実装。 */
+function createPHYS(){
+  var RHO=1.18, GAMMA=1.4, PR=0.71, NU=1.56e-5;
+  function soundSpeed(tempC){ return 331.3*Math.sqrt(1+tempC/273.15); }
+  function cadd(a,b){return [a[0]+b[0],a[1]+b[1]];}
+  function cmul(a,b){return [a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];}
+  function cdiv(a,b){var d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];}
+  function cabs(a){return Math.hypot(a[0],a[1]);}
+
+  /* 形状 cfg={valves,slideMm:[s1,s3],boreMm,mp:{rim,cup,throat,backbore},
+     mute,tempC,wallLoss,geom:{leadL,leadR,midAdd,tail,bellL,bellP,bellR,cupF}} */
+  var VALVE_ADD=[0.181,0.088,0.280];
+  var GEOM={leadL:0.36,leadR:0.0040,midAdd:0.07,tail:0.02,bellL:0.60,bellP:5.2,bellR:0.061,cupF:0.25};
+  function geomOf(cfg){ var g={},k; for(k in GEOM)g[k]=GEOM[k];
+    if(cfg.geom)for(k in cfg.geom)g[k]=cfg.geom[k]; return g; }
+  function segments(cfg){
+    var g=geomOf(cfg), boreR=cfg.boreMm/2000, mp=cfg.mp, segs=[];
+    function add(len,r1,r2,n){ n=n||1; for(var i=0;i<n;i++){ var t=(i+0.5)/n;
+      segs.push({len:len/n, r:r1+(r2-r1)*t}); } }
+    add(0.012, mp.throat/2000, mp.throat/2000, 2);                    // スロート
+    add(0.073, mp.throat/2000, (mp.backbore||10.6)/2000, 8);        // バックボア
+    add(g.leadL, g.leadR, boreR, 16);                                // リードパイプ
+    var mid=0.375+g.midAdd;
+    for(var i=0;i<3;i++) if(cfg.valves[i]) mid+=VALVE_ADD[i];
+    mid += 2*((cfg.slideMm?cfg.slideMm[0]:0)+(cfg.slideMm?cfg.slideMm[1]:0))/1000;
+    add(mid, boreR, boreR, Math.max(4,Math.round(mid/0.05)));        // チューニング+バルブ管
+    add(g.tail, boreR, boreR*1.06, 4);                               // ベルテール
+    var N=36;
+    for(var j=0;j<N;j++){ var t=(j+0.5)/N;
+      segs.push({len:g.bellL/N, r:boreR*1.06+(g.bellR-boreR*1.06)*Math.pow(t,g.bellP)}); }
+    return segs;
+  }
+  function cupVolume(cfg){
+    var g=geomOf(cfg), rimR=cfg.mp.rim/2000;
+    return Math.PI*rimR*rimR*(cfg.mp.cup/1000)*g.cupF;
+  }
+  function radiationZ(f,cfg,c){
+    var g=geomOf(cfg), w=2*Math.PI*f, a=g.bellR, mute=cfg.mute||"none";
+    var rEff=a, rAdd=0, mAdd=0;
+    if(mute==="straight"){ rEff=0.030; rAdd=0.55; mAdd=2.2; }
+    else if(mute==="cup"){ rEff=0.042; rAdd=0.85; mAdd=3.2; }
+    else if(mute==="harmon"){ rEff=0.016; rAdd=1.5; mAdd=5.0; }
+    var ka=w*rEff/c, x=ka*ka;
+    var R=x/(2+x), X=0.61*ka/(1+0.30*ka);
+    var Z0=RHO*c/(Math.PI*rEff*rEff);
+    return [Z0*(R+rAdd*(a*a)/(rEff*rEff)*0.12), Z0*X + w*mAdd*40];
+  }
+  function impedance(f,cfg){
+    var c=soundSpeed(cfg.tempC==null?20:cfg.tempC), w=2*Math.PI*f;
+    var segs=cfg._segs||(cfg._segs=segments(cfg)), Z=radiationZ(f,cfg,c);
+    var wall=cfg.wallLoss==null?0.003:cfg.wallLoss;
+    for(var i=segs.length-1;i>=0;i--){
+      var s=segs[i], Z0=RHO*c/(Math.PI*s.r*s.r);
+      // Kirchhoff粘性・熱伝導損失 + 壁振動損失(推定項)
+      var alpha=(1/(s.r*c))*Math.sqrt(NU*w/2)*(1+(GAMMA-1)/Math.sqrt(PR))
+                + wall/(s.r*Math.sqrt(f));
+      var kL=[(w/c+alpha)*s.len, -alpha*s.len];
+      var cosk=[Math.cos(kL[0])*Math.cosh(kL[1]), -Math.sin(kL[0])*Math.sinh(kL[1])];
+      var sink=[Math.sin(kL[0])*Math.cosh(kL[1]), Math.cos(kL[0])*Math.sinh(kL[1])];
+      var num=cadd(cmul(Z,cosk), cmul([0,Z0],sink));
+      var den=cadd(cmul([0,1],cmul(Z,sink)), [Z0*cosk[0],Z0*cosk[1]]);
+      Z=cdiv(cmul([Z0,0],num),den);
+    }
+    var C=cupVolume(cfg)/(RHO*c*c);   // カップ容積シャント容量
+    return cdiv([1,0], cadd([0,w*C], cdiv([1,0],Z)));
+  }
+  function findPeaks(cfg,fMax){
+    fMax=fMax||6500;
+    var pts=[], N=460, f0=35, i, j;
+    for(i=0;i<=N;i++){ var f=f0*Math.pow(fMax/f0,i/N);
+      pts.push({f:f, z:cabs(impedance(f,cfg))}); }
+    var peaks=[];
+    for(j=1;j<N;j++){
+      if(pts[j].z>pts[j-1].z && pts[j].z>=pts[j+1].z && pts[j].z>2e5){
+        var x0=Math.log(pts[j-1].f),x1=Math.log(pts[j].f),x2=Math.log(pts[j+1].f);
+        var y0=Math.log(pts[j-1].z),y1=Math.log(pts[j].z),y2=Math.log(pts[j+1].z);
+        var d=(x0-x1)*(x0-x2)*(x1-x2);
+        var a=(x2*(y1-y0)+x1*(y0-y2)+x0*(y2-y1))/d;
+        var b=(x2*x2*(y0-y1)+x1*x1*(y2-y0)+x0*x0*(y1-y2))/d;
+        var fp=Math.exp(-b/(2*a)), zp=cabs(impedance(fp,cfg));
+        function width(dir){ var ff=fp; for(var s=0;s<200;s++){ ff*=Math.pow(1.004,dir);
+          if(cabs(impedance(ff,cfg))<zp/Math.SQRT2) return Math.abs(ff-fp); } return fp*0.2; }
+        var bw=width(1)+width(-1);
+        peaks.push({f:fp, z:zp, q:Math.min(70,Math.max(4,fp/Math.max(bw,1)))});
+      }
+    }
+    var out=[];
+    peaks.forEach(function(p){ var last=out[out.length-1];
+      if(last && p.f/last.f<1.03){ if(p.z>last.z) out[out.length-1]=p; } else out.push(p); });
+    return out;
+  }
+
+  /* ===== ウェーブガイド管 + 1質量唇リード =====
+     管: 往復遅延D=1/f1 (f1=インピーダンスピーク/倍音次数から決まる
+     フィクティシャス基音) × 開口端補正・唇位相分の校正係数dfac。
+     ベル反射は符号反転+1次ローパス(放射・壁損失)。唇は質量-ばね-
+     減衰系、流量はBernoulli抵抗+開口チャネル空気イナータンス。 */
+  function Sim(sampleRate){
+    this.sr=sampleRate; this.os=4;    // 4倍オーバーサンプリング(唇接触・流量ODEの安定化)
+    this.buf=new Float64Array(16384); this.wp=0;
+    this.lp=0; this.x=0; this.v=0; this.pm=0; this.U=0;
+    this.gate=0; this.gateTarget=0; this.t=0;
+    this.tube={f1:117,refl:0.90,bellFc:1200,zc:2.0e7,dfac:1.34};
+    this.tubeT=Object.assign({},this.tube);
+    this.p={lipFreq:340,lipMass:0.0006,lipQ:10,h0:0.00012,width:0.012,
+            depth:0.0032,bern:0.2,pLung:3500,oralVol:6e-5,
+            vibCents:0,bendCents:0,tau:0.035};
+    this.pT=Object.assign({},this.p);
+    this.zcCount=0; this.prevOut=0;
+    this.flowAvg=0; this.aperAvg=0; this.pmpAvg=0; this.meterN=0;
+    this.hpX=0; this.hpY=0;
+  }
+  Sim.prototype.setTube=function(t){ Object.assign(this.tubeT,t); };
+  Sim.prototype.setParams=function(p){ Object.assign(this.pT,p); };
+  Sim.prototype.setGate=function(on){ this.gateTarget=on?1:0; };
+  Sim.prototype.step=function(){
+    var dt=1/(this.sr*this.os), p=this.p, pT=this.pT, tb=this.tube, tbT=this.tubeT;
+    var tau=pT.tau||0.035, kk=1-Math.exp(-dt/tau), key;
+    var keys=["lipFreq","h0","pLung","oralVol","width","depth"];
+    for(var i=0;i<keys.length;i++){ key=keys[i]; p[key]+=(pT[key]-p[key])*kk; }
+    p.lipMass=pT.lipMass; p.lipQ=pT.lipQ; p.bern=pT.bern;
+    p.vibCents=pT.vibCents; p.bendCents=pT.bendCents;
+    ["f1","refl","bellFc","zc"].forEach(function(k2){ tb[k2]+=(tbT[k2]-tb[k2])*kk; });
+    var gTau=this.gateTarget>this.gate?0.012:0.008;
+    this.gate+=(this.gateTarget-this.gate)*(1-Math.exp(-dt/gTau));
+    this.t+=dt;
+    // 管: 遅延線読み出し + ベル反射
+    var D=this.sr*this.os/Math.max(30,tb.f1)*tb.dfac;
+    D=Math.min(D,this.buf.length-4);
+    var rp=this.wp-D, i0=Math.floor(rp), frac=rp-i0, L=this.buf.length;
+    var idx=((i0%L)+L)%L, idx1=(idx+1)%L;
+    var delayed=this.buf[idx]*(1-frac)+this.buf[idx1]*frac;
+    var aLp=1-Math.exp(-2*Math.PI*tb.bellFc*dt);
+    this.lp+=aLp*(delayed-this.lp);
+    var reflWave=-tb.refl*this.lp;
+    var pmp=reflWave+tb.zc*this.U;
+    // 唇開口と流量
+    var h=Math.max(0,p.h0+this.x), A=p.width*h*this.gate, dp=this.pm-pmp, U=this.U;
+    if(A>1e-10){
+      var La=RHO*0.008/A;
+      U+=(dp-RHO*U*Math.abs(U)/(2*0.81*A*A))/La*dt;
+    } else U*=Math.exp(-dt/0.0002);
+    if(!isFinite(U))U=0;
+    U=Math.max(-0.004,Math.min(0.004,U)); this.U=U;
+    // 唇運動方程式
+    var vib=Math.pow(2,(p.vibCents*Math.sin(2*Math.PI*5.4*this.t))/1200);
+    var bend=Math.pow(2,p.bendCents/1200);
+    var fLip=p.lipFreq*vib*bend;
+    var k=p.lipMass*Math.pow(2*Math.PI*fLip,2);
+    var r=2*Math.PI*fLip*p.lipMass/p.lipQ;
+    var S=p.width*p.depth;
+    var bern=A>1e-10?p.bern*S*0.5*RHO*(U/A)*Math.abs(U/A):0;
+    var acc=(S*dp-bern-r*this.v-k*this.x)/p.lipMass;
+    this.v+=acc*dt; this.x+=this.v*dt;
+    if(this.x<-p.h0){ this.x=-p.h0; if(this.v<0)this.v*=-0.2; }
+    if(this.x>0.002){ this.x=0.002; if(this.v>0)this.v*=-0.2; }
+    if(!isFinite(this.x)||Math.abs(this.x)>0.02){ this.x=0; this.v=0; }
+    // 口腔: 肺圧源-抵抗-口腔容量
+    var C=p.oralVol/(RHO*Math.pow(soundSpeed(34),2));
+    this.pm+=(((p.pLung-this.pm)/2.5e6)-U)/C*dt;
+    if(!isFinite(this.pm))this.pm=0;
+    this.pm=Math.max(-3000,Math.min(25000,this.pm));
+    // 管へ送出する波
+    this.buf[this.wp%L]=tb.zc*U; this.wp++;
+    this.flowAvg+=U; this.aperAvg+=h; this.pmpAvg+=Math.abs(pmp); this.meterN++;
+    return {pmp:pmp,U:U,h:h,pm:this.pm};
+  };
+  Sim.prototype.render=function(){
+    var acc=0;
+    for(var i=0;i<this.os;i++) acc+=this.step().pmp;
+    var y=acc/this.os;
+    // 放射ハイパス(ベル放射は微分特性に近い)
+    var a=0.995;
+    this.hpY=a*(this.hpY+y-this.hpX); this.hpX=y;
+    if(this.prevOut<=0&&this.hpY>0)this.zcCount++;
+    this.prevOut=this.hpY;
+    var out=this.hpY/2200;
+    if(!isFinite(out))out=0;
+    return Math.max(-1.2,Math.min(1.2,out));
+  };
+  Sim.prototype.readMeter=function(elapsed){
+    var m={f0:elapsed>0?this.zcCount/elapsed:0,
+      flow:this.meterN?this.flowAvg/this.meterN:0,
+      aper:this.meterN?this.aperAvg/this.meterN:0,
+      pmp:this.meterN?this.pmpAvg/this.meterN:0, pm:this.pm};
+    this.zcCount=0;this.flowAvg=0;this.aperAvg=0;this.pmpAvg=0;this.meterN=0;
+    return m;
+  };
+  return {impedance:impedance,findPeaks:findPeaks,Sim:Sim,
+          soundSpeed:soundSpeed,VALVE_ADD:VALVE_ADD,GEOM:GEOM};
+}
+
+
+var PHYS = createPHYS();
+var peakCache = {};
+function physCfg(valves, slideMm){
+  var inst = INSTRUMENTS[settings.inst], mp = MP_PRESETS[settings.mp];
+  return { valves:valves.slice(), slideMm:slideMm||[0,0],
+    boreMm: settings.boreOverride ? settings.bore : inst.bore,
+    mp:{rim:mp.rim,cup:mp.cup,throat:mp.throat,backbore:mp.backbore},
+    mute:settings.mute, tempC:settings.tempC,
+    wallLoss:inst.wallLoss, geom:inst.geom };
+}
+function physPeaks(valves, slideMm){
+  var key=[settings.inst,settings.mp,settings.mute,settings.tempC,
+    settings.boreOverride?settings.bore:"-",
+    valves.map(function(v){return v?1:0;}).join(""),
+    slideMm?slideMm.join(","):""].join("|");
+  if(!peakCache[key]) peakCache[key]=PHYS.findPeaks(physCfg(valves,slideMm),4000);
+  return peakCache[key];
+}
+/* 有効管長校正: 開放第3倍音ピークをA=442のF4に合わせる係数
+   （チューニングスライド位置に相当。楽器・マウスピース・気温で再計算） */
+function physCal(){
+  var pk=physPeaks([false,false,false],[0,0]);
+  return pk[2] ? 351.63/pk[2].f : 1;
+}
+function physPeakFor(c){
+  var pk=physPeaks(state.valves,[c.slide.s1,c.slide.s3]);
+  var cal=physCal()*(settings.refA/442);
+  var et=settings.refA*Math.pow(2,(c.concertMidi-69)/12);
+  var best=null;
+  pk.forEach(function(p){ var f=p.f*cal;
+    if(!best||Math.abs(Math.log2(f/et))<Math.abs(Math.log2(best.f/et)))
+      best={f:f,z:p.z,q:p.q}; });
+  return best;
+}
+
 function computeNow(){
   var c = compute(state.valves, state.harmonic);
   var ext = slideExtensionMm(c);
@@ -960,6 +1259,14 @@ function computeNow(){
   c.cents += slideCents;
   c.freq = settings.refA*Math.pow(2,(c.concertMidi-69)/12)*Math.pow(2,c.cents/1200);
   c.tubeCm += 2*ext.total/10;
+  /* インピーダンスピークが実音高を決める */
+  var pk = physPeakFor(c);
+  if(pk){
+    var et = settings.refA*Math.pow(2,(c.concertMidi-69)/12);
+    c.peakFreq = pk.f; c.peakZ = pk.z; c.peakQ = pk.q;
+    c.cents = 1200*Math.log2(pk.f/et);
+    c.freq = pk.f;
+  }
   return c;
 }
 function estimatesNow(freq){
@@ -999,8 +1306,66 @@ function dotsHTML(v){
   return '<span class="dots">'+v.map(function(on){return '<i class="'+(on?"on":"")+'"></i>';}).join("")+'</span>';
 }
 
-/* ============ 音源（金管合成） ============ */
+/* ============ 音源（物理モデル優先・加算合成フォールバック） ============ */
 var AC=null, master=null, voice=null;
+var physNode=null, physReady=false, physFailed=false, physMeter=null, physGain=null;
+function physParams(){
+  var c=computeNow(), inst=INSTRUMENTS[settings.inst], mp=MP_PRESETS[settings.mp];
+  var target=c.freq, n=Math.max(1,state.harmonic);
+  var sc=350/target;
+  var muteFx={none:[0,1],straight:[0.05,0.55],cup:[0.03,0.4],harmon:[0.07,0.32]}[settings.mute];
+  return {
+    tube:{ f1:target/n, refl:Math.min(0.97,inst.refl+muteFx[0]),
+           bellFc:inst.bellFc*muteFx[1],
+           zc:2.0e7*Math.pow(3.66/mp.throat,2) },
+    params:{
+      lipFreq:target*(0.97+(state.lip-0.5)*0.08),
+      lipMass:0.0006*Math.pow(sc,0.7), lipQ:10,
+      h0:0.00012*Math.pow(sc,0.5)*(1-(state.lip-0.5)*0.3),
+      width:0.012*(mp.rim/16.3),
+      depth:Math.min(0.008,0.0032*Math.pow(target/350,0.6)),
+      bern:0.2,
+      pLung:(2000+1800*Math.log2(Math.max(1,target/175)))*(0.45+0.85*state.dyn),
+      oralVol:(3+9*state.oral)*1e-5,
+      vibCents:state.vibCents, bendCents:state.bendCents,
+      tau:state.portamento?0.14:0.035 }
+  };
+}
+function sendPhys(){
+  if(!physNode) return;
+  var pp=physParams();
+  physNode.port.postMessage({type:"set",tube:pp.tube,params:pp.params,
+    gate:state.blowing});
+}
+function ensurePhys(){
+  if(physNode||physFailed||!AC) return;
+  if(!AC.audioWorklet){ physFailed=true; return; }
+  var code="var createPHYS="+createPHYS.toString()+";\n"+
+    "var PHYS=createPHYS();\n"+
+    "class VTrumpetPhys extends AudioWorkletProcessor{\n"+
+    " constructor(){super();this.sim=new PHYS.Sim(sampleRate);this.n=0;"+
+    "  this.port.onmessage=function(e){var d=e.data;"+
+    "   if(d.type==='set'){this.sim.setTube(d.tube);this.sim.setParams(d.params);"+
+    "    this.sim.setGate(d.gate);}}.bind(this);}\n"+
+    " process(inputs,outputs){var out=outputs[0][0];"+
+    "  for(var i=0;i<out.length;i++){out[i]=this.sim.render();"+
+    "   if(++this.n>=Math.floor(sampleRate/10)){this.n=0;"+
+    "    var m=this.sim.readMeter(0.1);m.type='meter';this.port.postMessage(m);}}"+
+    "  if(outputs[0][1])outputs[0][1].set(out);return true;}}\n"+
+    "registerProcessor('vtrumpet-phys',VTrumpetPhys);";
+  var url=URL.createObjectURL(new Blob([code],{type:"application/javascript"}));
+  AC.audioWorklet.addModule(url).then(function(){
+    physNode=new AudioWorkletNode(AC,"vtrumpet-phys",{outputChannelCount:[2]});
+    physGain=AC.createGain(); physGain.gain.value=0;
+    var hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=55;
+    physNode.connect(hp); hp.connect(physGain);
+    physGain.connect(master); physGain.connect(master.verbSend);
+    physNode.port.onmessage=function(e){
+      if(e.data&&e.data.type==="meter"){ physMeter=e.data; needsRender=true; } };
+    physReady=true;
+    if(state.blowing) startVoice();
+  }).catch(function(e){ physFailed=true; if(window.console)console.warn("phys worklet unavailable",e&&e.message); });
+}
 function ensureAudio(){
   if(AC){ if(AC.state==="suspended") AC.resume(); return; }
   var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1029,6 +1394,15 @@ function partialGain(k, freq){
 }
 function startVoice(){
   ensureAudio();
+  ensurePhys();
+  if(physReady&&physNode){
+    sendPhys();
+    var mic=MIC_PRESETS[settings.mic], mute=MUTE_FX[settings.mute];
+    physGain.gain.setTargetAtTime(
+      (0.35+state.dyn*0.9)*mic.gain*Math.max(0.45,mute.gain),AC.currentTime,0.03);
+    master.verbSend.gain.setTargetAtTime(mic.verb,AC.currentTime,0.1);
+    return;
+  }
   if(voice) { updateVoice(true); return; }
   var c = computeNow(), t = AC.currentTime;
   var amp = AC.createGain(); amp.gain.value=0;
@@ -1067,6 +1441,16 @@ function voiceLevel(){
   return (0.25+state.dyn*0.85)*mic.gain*mute.gain;
 }
 function updateVoice(immediate){
+  if(physReady&&physNode&&AC){
+    sendPhys();
+    if(state.blowing){
+      var mic2=MIC_PRESETS[settings.mic], mute2=MUTE_FX[settings.mute];
+      physGain.gain.setTargetAtTime(
+        (0.35+state.dyn*0.9)*mic2.gain*Math.max(0.45,mute2.gain),AC.currentTime,0.05);
+      master.verbSend.gain.setTargetAtTime(mic2.verb,AC.currentTime,0.1);
+    }
+    return;
+  }
   if(!voice||!AC) return;
   var c=computeNow(), t=AC.currentTime;
   var glide = state.portamento ? 0.14 : 0.035;
@@ -1089,6 +1473,11 @@ function updateVoice(immediate){
   if(state.blowing) voice.amp.gain.setTargetAtTime(voiceLevel(), t, 0.05);
 }
 function stopVoice(){
+  if(physReady&&physNode&&AC){
+    sendPhys();
+    physGain.gain.setTargetAtTime(0,AC.currentTime,0.06);
+    return;
+  }
   if(!voice||!AC) return;
   var v=voice; voice=null;
   var t=AC.currentTime;
@@ -1158,6 +1547,12 @@ var curEst=null,targetEst=null,dispEst=null,blowAmp=0,needsRender=true;
 var reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
 function renderDisp(vib){
   var est=dispEst;
+  if(state.blowing&&physMeter){
+    est=Object.assign({},est,{
+      pressure:physMeter.pm/1000,
+      aperture:Math.max(0.05,physMeter.aper*1000),
+      flow:physMeter.flow*60000 });
+  }
   drawEmbouchure(est,vib,blowAmp);
   drawFront(est,vib);
   $("gPress").innerHTML=est.pressure.toFixed(1)+' <small>kPa</small>';
@@ -1202,6 +1597,7 @@ function refresh(){
     cb.el.classList.toggle("sel",cb.harmonic===state.harmonic &&
       cb.valves[0]===state.valves[0]&&cb.valves[1]===state.valves[1]&&cb.valves[2]===state.valves[2]);
   });
+  drawZGraph(c);
   var tn=$("tuneNote");
   if(c.valveCents>18){
     tn.textContent=fingeringText(state.valves)+" は管長不足で約+"+c.valveCents.toFixed(0)+
@@ -1211,7 +1607,8 @@ function refresh(){
     tn.textContent="第"+state.harmonic+"倍音は自然倍音として平均律から"+
       (c.harmCents>=0?"+":"")+c.harmCents.toFixed(0)+"¢偏る。発音もその周波数のまま。";
   }else{
-    tn.textContent="管長比の不足は約+"+c.valveCents.toFixed(0)+"¢。耳と唇で合わせる範囲。";
+    tn.textContent="インピーダンスピーク "+c.freq.toFixed(1)+"Hz（|Z|="+((c.peakZ||0)/1e6).toFixed(0)+
+      "MΩ·s/m³、Q="+(c.peakQ||0).toFixed(0)+"）。平均律比"+(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢。";
   }
   $("slideDesc").textContent=settings.slideMode==="auto"
     ? "現在 1番"+c.slide.s1.toFixed(0)+"mm / 3番"+c.slide.s3.toFixed(0)+"mm"
@@ -1351,6 +1748,38 @@ function drawMicSvg(){
   $("micName").textContent=mic.name;
   $("micNote").textContent=mic.note;
 }
+function drawZGraph(c){
+  var svg=$("zSvg"); if(!svg) return;
+  var cfg=physCfg(state.valves,[c.slide.s1,c.slide.s3]);
+  var cal=physCal()*(settings.refA/442);
+  var fMin=60,fMax=2500,W=720,H=200,padL=44,padB=22,padT=10;
+  var pts=[],zMax=0,i,f,z;
+  for(i=0;i<=140;i++){ f=fMin*Math.pow(fMax/fMin,i/140);
+    z=Math.hypot.apply(null,PHYS.impedance(f/cal,cfg));
+    pts.push([f,z]); if(z>zMax)zMax=z; }
+  function X(ff){return padL+(W-padL-8)*Math.log(ff/fMin)/Math.log(fMax/fMin);}
+  function Y(zz){return padT+(H-padB-padT)*(1-Math.log10(zz/1e5)/Math.log10(zMax/1e5));}
+  var d=pts.map(function(p,i2){return (i2?"L":"M")+X(p[0]).toFixed(1)+","+Y(Math.max(p[1],1e5)).toFixed(1);}).join(" ");
+  var s='<path d="'+d+'" fill="none" stroke="#8a641c" stroke-width="1.8"/>';
+  [100,200,500,1000,2000].forEach(function(ff){
+    s+='<line x1="'+X(ff)+'" x2="'+X(ff)+'" y1="'+padT+'" y2="'+(H-padB)+'" stroke="#d8c6a4"/>'+
+       '<text x="'+X(ff)+'" y="'+(H-6)+'" text-anchor="middle" class="svg-lab">'+ff+'</text>'; });
+  s+='<text x="'+(W-8)+'" y="'+(H-6)+'" text-anchor="end" class="svg-lab">Hz</text>';
+  s+='<text x="4" y="'+(padT+10)+'" class="svg-lab">|Z|</text>';
+  if(c.peakFreq){
+    s+='<line x1="'+X(c.peakFreq)+'" x2="'+X(c.peakFreq)+'" y1="'+padT+'" y2="'+(H-padB)+
+       '" stroke="#b3402e" stroke-dasharray="4 3"/>'+
+       '<circle cx="'+X(c.peakFreq)+'" cy="'+Y(c.peakZ)+'" r="4" fill="#b3402e"/>'+
+       '<text x="'+(X(c.peakFreq)+6)+'" y="'+(padT+12)+'" class="svg-lab" fill="#b3402e">第'+
+       state.harmonic+'倍音ピーク '+c.peakFreq.toFixed(0)+'Hz</text>';
+  }
+  svg.innerHTML=s;
+  $("zSub").textContent=INSTRUMENTS[settings.inst].name+"・"+MP_PRESETS[settings.mp].name+
+    "・"+fingeringText(state.valves);
+  $("zNote").textContent="ピークが倍音列の位置を決める。赤線が現在の倍音ピーク（|Z|="+
+    ((c.peakZ||0)/1e6).toFixed(0)+"MΩ·s/m³、Q="+(c.peakQ||0).toFixed(0)+
+    "、平均律比"+(c.cents>=0?"+":"")+c.cents.toFixed(0)+"¢）。";
+}
 function buildDimTable(){
   var rows=[
     ["開放管長（B♭管）","約148 cm","公表値","メーカー公表の代表値。実物は個体差あり"],
@@ -1364,7 +1793,11 @@ function buildDimTable(){
     ["マウスピース リム内径","16.0〜16.9 mm","公表値","プリセットごとの代表値"],
     ["マウスピース スロート","3.50〜4.00 mm","公表値","#27=3.66mm等、メーカー公表の代表値"],
     ["カップ深さ","7.5〜15 mm","推定","実測の公表が乏しく、本ページの推定"],
-    ["息の圧力・アパーチャ・筋活動度","—","推定","音高と強弱からの推定モデル。実測ではない"]
+    ["楽器公称仕様（ボア・ベル径・素材）","機種ごと","公表値","Bach/Yamaha/Schilke/Connの公表仕様。素材の音響差は壁損失・放射の推定係数で表現"],
+    ["ヤマハ TR-17C4","リム17.30mm・スロート3.65mm","公表値","ヤマハ公式。ヤマハに1C型番はなくBach 1C相当が17C4"],
+    ["GR 64ES","r2 .640in・ESカップ・#1バックボア","公表値","GR Technologies公表仕様。カップ深さ・スロートは推定"],
+    ["唇質量・有効受圧面積・壁損失","—","推定","発振条件に合わせた推定パラメータ。実測ではない"],
+    ["息の圧力・アパーチャ・筋活動度","—","推定","発音中は物理モデルの口腔圧・流量・開口を表示"]
   ];
   $("dimTable").innerHTML=rows.map(function(r){
     return "<tr><td>"+r[0]+"</td><td class='num'>"+r[1]+"</td><td><span class='tag"+
@@ -1373,9 +1806,16 @@ function buildDimTable(){
 }
 function initSettings(){
   function on(id,fn){ $(id).addEventListener("input",fn); $(id).addEventListener("change",fn); }
+  on("selInst",function(e){ settings.inst=e.target.value;
+    settings.boreOverride=false;
+    $("selBore").value=String(INSTRUMENTS[settings.inst].bore);
+    $("instDesc").textContent=INSTRUMENTS[settings.inst].desc; refresh(); });
   on("selMp",function(e){ settings.mp=e.target.value; drawMpSvg(); refresh(); });
+  on("selTemp",function(e){ settings.tempC=parseFloat(e.target.value); refresh(); });
   on("selMute",function(e){ settings.mute=e.target.value; update3DMute(); refresh(); });
-  on("selBore",function(e){ settings.bore=parseFloat(e.target.value); refresh(); });
+  on("selBore",function(e){ settings.bore=parseFloat(e.target.value);
+    settings.boreOverride=Math.abs(settings.bore-INSTRUMENTS[settings.inst].bore)>0.005;
+    refresh(); });
   on("selRef",function(e){ settings.refA=parseFloat(e.target.value); refresh(); });
   on("selMic",function(e){ settings.mic=e.target.value; drawMicSvg(); refresh(); });
   on("selSlide",function(e){ settings.slideMode=e.target.value; refresh(); });
@@ -1384,7 +1824,9 @@ function initSettings(){
   on("slSlide3",function(e){ settings.slide3=+e.target.value; $("oSlide3").textContent=settings.slide3+"mm";
     if(settings.slideMode!=="manual"){$("selSlide").value="manual";settings.slideMode="manual";} refresh(); });
   on("selLatency",function(e){ settings.latency=e.target.value;
-    if(AC){ stopVoice(); AC.close(); AC=null; if(state.blowing) startVoice(); } });
+    if(AC){ stopVoice(); AC.close(); AC=null; voice=null;
+      physNode=null; physReady=false; physFailed=false;
+      if(state.blowing) startVoice(); } });
   on("slVib",function(e){ state.vibCents=+e.target.value; $("oVib").textContent=state.vibCents+"¢"; updateVoice(); });
   on("slBreath",function(e){ state.dyn=e.target.value/100;
     $("oBreath").textContent=DYN_LABELS[Math.min(5,Math.floor(state.dyn*6))]; refresh(); });
@@ -1735,6 +2177,7 @@ function init(){
   initKeyboard();
   initMidi();
   initDemo();
+  $("instDesc").textContent=INSTRUMENTS[settings.inst].desc;
   drawMpSvg();
   drawMicSvg();
   buildDimTable();
